@@ -15,12 +15,24 @@ export function clearTab(
   tabId: number,
 ): Promise<void>;
 
+export function frameTarget(
+  type: string,
+  capture: { lines?: unknown[]; frameId?: number } | undefined,
+): { frameId: number } | undefined;
+export function acceptRange(
+  prev: { lines?: unknown[]; frameId?: number } | undefined,
+  frameId: number | undefined,
+  lines: unknown[],
+): boolean;
+
 export interface CaptureState {
   lines: ChatLine[];
   character: { characterKey: string; name: string; lastId: string } | null;
   limited: boolean;
   limitReason?: 'count' | 'chars';
   debug?: unknown;
+  /** Frame that reported this selection; finalize/diagnose go there. */
+  frameId?: number;
   updatedAt: string;
 }
 export type FinalizeResult =

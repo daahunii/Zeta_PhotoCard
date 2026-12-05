@@ -1,17 +1,16 @@
 # 이미지
 
-README와 문서에 쓰는 이미지입니다.
+README와 문서에 쓰는 이미지입니다. 저장소가 무거워지지 않게 큰 원본은 WebP/JPEG로 두고, 같은 내용의 PNG 원본은 커밋하지 않습니다.
 
 ## card-design/
 
-| 파일                                                     | 내용                                                |
-| -------------------------------------------------------- | --------------------------------------------------- |
-| `card-design-v2.jpg`                                     | 등급별 카드 디자인 한눈에 보기 (README용, 1400px)   |
-| `card-design-v2-full.png`                                | 위 이미지 원본                                      |
-| `v2-front-ar.png`, `v2-front-sr.png`, `v2-front-sar.png` | 등급별 앞면 원본 (1260×1760)                        |
-| `v2-back.png`                                            | 공통 뒷면 (1260×1760)                               |
-| `card-design-v1.jpg`, `card-design-v1-full.png`          | 시안 v1: 등급 차이가 거의 없던 이전 프레임 (비교용) |
-| `panel-preview-old-flow.png`                             | 이전 흐름(한 문장 선택 + 단계별 설정)의 사이드 패널 |
+| 파일                                                        | 내용                                                |
+| ----------------------------------------------------------- | --------------------------------------------------- |
+| `card-design-v2.jpg`                                        | 등급별 카드 디자인 한눈에 보기 (README용, 1400px)   |
+| `v2-front-ar.webp`, `v2-front-sr.webp`, `v2-front-sar.webp` | 등급별 앞면 원본 (1260×1760)                        |
+| `v2-back.webp`                                              | 공통 뒷면 (1260×1760)                               |
+| `card-design-v1.jpg`                                        | 시안 v1: 등급 차이가 거의 없던 이전 프레임 (비교용) |
+| `panel-preview-old-flow.png`                                | 이전 흐름(한 문장 선택 + 단계별 설정)의 사이드 패널 |
 
 앞면 3장과 뒷면은 실제 카드 렌더러(`src/card-renderer.mjs`)로 그린 것으로, `node dev/mockups/render-card-design.mjs`로 다시 만들 수 있습니다. 한눈에 보기 이미지는 `dev/mockups/card-design-sheet.html`을 캡처한 것입니다. 렌더러 반영 전의 목업은 `dev/mockups/render-card-mockup.mjs`에 남아 있습니다.
 

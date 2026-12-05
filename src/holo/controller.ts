@@ -139,6 +139,8 @@ class Controller implements HoloController {
   toggleZoom() {
     if (this.zoomed()) return this.retreat();
     activeCard?.retreat();
+    // Only one card is zoomed at a time; the module tracks which one.
+    // eslint-disable-next-line @typescript-eslint/no-this-alias
     activeCard = this;
     this.neutral = null;
     this.el.classList.add('lifted');

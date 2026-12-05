@@ -50,3 +50,22 @@ export function sanitizeLines(raw) {
 export async function clearTab(storage, tabId) {
   await storage.remove([captureKey(tabId), `draft:${tabId}`]);
 }
+
+/**
+ * Which frame a panel request goes to. A Zeta tab can hold more than one
+ * frame.pingpong.ai/v1 frame; without a frameId Chrome delivers to all of them and
+ * takes the first answer, so an empty frame could reply "nothing selected" first.
+ * Requests that read the selection go to the frame that reported it.
+ */
+export function frameTarget(type, capture) {
+  if (type !== MESSAGE_TYPES.finalize && type !== MESSAGE_TYPES.diagnose) return undefined;
+  return Number.isInteger(capture?.frameId) && capture.lines?.length
+    ? { frameId: capture.frameId }
+    : undefined;
+}
+
+/** Whether a frame's selection report may replace the stored one. */
+export function acceptRange(prev, frameId, lines) {
+  if (lines.length || !prev?.lines?.length) return true;
+  return prev.frameId === frameId;
+}

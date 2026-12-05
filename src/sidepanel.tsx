@@ -5,7 +5,7 @@ import { Binder, CollectedCard } from './CollectionView';
 import { useCapture } from './panel/useCapture';
 import { loadToken, saveToken } from './panel/storage';
 import { SERVER_ENDPOINT } from './panel/generate';
-import { GENERATION_STEPS } from './panel/types';
+import { GenerationProgress } from './panel/GenerationProgress';
 import { MAX_LINES } from './capture/range.mjs';
 
 function ServerSettings({ token, onChange }: { token: string; onChange: (token: string) => void }) {
@@ -71,11 +71,13 @@ function App() {
 
   return (
     <main>
-      <header>
-        <h1>Zeta PhotoCard</h1>
-        <p>기억하고 싶은 대화를 골라 카드로 남겨요.</p>
+      <header className="app-header">
+        <div>
+          <h1>Zeta PhotoCard</h1>
+          <p>기억하고 싶은 대화를 골라 카드로 남겨요.</p>
+        </div>
+        <Binder />
       </header>
-      <Binder />
 
       {status === 'idle' && (
         <section className="capture-start">
@@ -134,13 +136,7 @@ function App() {
       {status === 'generating' && (
         <section className="capture-panel" aria-live="polite">
           <h2>카드를 만드는 중…</h2>
-          <ol className="steps">
-            {GENERATION_STEPS.map((label, i) => (
-              <li key={label} className={i < flow.step ? 'done' : i === flow.step ? 'now' : ''}>
-                {label}
-              </li>
-            ))}
-          </ol>
+          <GenerationProgress phase={flow.phase} />
           <small>
             보통 30초 안팎 걸립니다. 만드는 동안 패널을 닫지 마세요. 완성되면 바인더에 자동
             저장됩니다.

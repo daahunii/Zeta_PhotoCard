@@ -134,15 +134,6 @@ summary {
   cursor: pointer;
   font-size: 13px;
 }
-.consent {
-  line-height: 1.7;
-  color: #b9bdd0;
-}
-.consent input {
-  display: inline-block;
-  width: auto;
-  margin-right: 9px;
-}
 .primary {
   display: block;
   width: 100%;
@@ -256,38 +247,176 @@ button:disabled {
   padding: 6px 13px;
   font-size: 12px;
 }
-.binder {
-  background: #171d29;
-  border: 1px solid #354051;
-  border-radius: 14px;
-  padding: 16px;
-  margin-bottom: 24px;
+/* Binder: header icon button + full-panel popup. */
+.app-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.binder-button {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: 12px 0 0;
+  padding: 0;
+  border-radius: 12px;
+  background: #1d2130;
+  border-color: #3a4057;
+  color: #d9ccff;
+}
+.binder-button:hover,
+.binder-button:focus-visible {
+  background: #262b3e;
+  border-color: #8572aa;
+}
+.binder-count {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 10px;
+  background: #8572aa;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+.binder-dialog {
+  /* Full panel, so a zoomed card inside is not clipped by the popup box. */
+  width: 100%;
+  max-width: 100%;
+  height: 100%;
+  max-height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.binder-dialog::backdrop {
+  background: rgba(6, 8, 14, 0.72);
+}
+.binder-dialog[open] .binder-sheet {
+  animation: binder-in 0.18s ease-out;
+}
+@keyframes binder-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+.binder-sheet {
+  max-width: 480px;
+  min-height: calc(100% - 32px);
+  margin: 16px auto;
+  padding: 0 16px 20px;
+  background: #151925;
+  border: 1px solid #2f3547;
+  border-radius: 16px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+}
+.binder-top {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 -16px 12px;
+  padding: 12px 12px 12px 16px;
+  background: #151925;
+  border-bottom: 1px solid #262c3c;
+  border-radius: 16px 16px 0 0;
+}
+.binder-top h2 {
+  margin: 0;
+  font-size: 17px;
+}
+.binder-top h2 span {
+  margin-left: 4px;
+  color: #a6a8b8;
+  font-size: 13px;
+  font-weight: 400;
+}
+.binder-back,
+.binder-close {
+  margin: 0;
+  padding: 7px 12px;
+  border-color: transparent;
+  background: transparent;
+  font-size: 14px;
+}
+.binder-back:hover,
+.binder-close:hover {
+  background: #232838;
+}
+.binder-search {
+  width: 100%;
+  margin-bottom: 12px;
+}
+.binder-empty {
+  text-align: center;
+  padding: 40px 8px;
+}
+.binder-note {
+  display: block;
+  margin-top: 16px;
+  color: #7d8094;
+  font-size: 11px;
+}
+.binder-detail {
+  text-align: center;
+}
+.binder-detail .collected {
+  margin-top: 4px;
+}
+.binder-confirm p {
+  margin-bottom: 0;
+}
+.binder-confirm button {
+  margin: 10px 4px 0;
 }
 .binder-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
 }
 .binder-thumb {
   width: 100%;
-  padding: 8px;
+  padding: 6px;
   margin: 0;
   text-align: left;
   overflow: hidden;
+  background: #1b2030;
+}
+.binder-thumb:hover,
+.binder-thumb:focus-visible {
+  transform: translateY(-2px);
+  background: #232a3d;
 }
 .binder-thumb img,
 .sealed-thumb {
+  display: block;
   width: 100%;
-  height: 150px;
-  object-fit: contain;
+  aspect-ratio: 1260 / 1760;
+  object-fit: cover;
   background: #101622;
-  border-radius: 8px;
+  border-radius: 6px;
 }
 .sealed-thumb {
   display: grid;
   place-items: center;
   color: #d2b779;
-  font-size: 52px;
+  font-size: 34px;
 }
 .binder-thumb strong {
   display: block;
@@ -298,14 +427,13 @@ button:disabled {
   font-size: 12px;
 }
 .binder-thumb small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 10px;
-  margin-top: 3px;
-}
-.binder-thumb.holo {
-  border-color: #b6a1dc;
-}
-.binder-thumb.silver {
-  border-color: #b6c9cf;
+  margin-top: 2px;
+  color: #a6a8b8;
 }
 @keyframes card-reveal {
   from {
@@ -328,44 +456,6 @@ button:disabled {
 }
 
 /* Composition picker (AR / SR / SAR) */
-.rarity-options {
-  border: 0;
-  padding: 0;
-  margin: 0;
-  display: grid;
-  gap: 8px;
-}
-.rarity-options legend {
-  font-size: 12px;
-  margin-bottom: 8px;
-}
-.rarity-options label {
-  margin: 0;
-  padding: 10px 12px 10px 38px;
-  position: relative;
-  border: 1px solid #45495d;
-  border-radius: 10px;
-  background: #1a1d2a;
-  cursor: pointer;
-}
-.rarity-options label.selected {
-  border-color: #c9b5f8;
-  background: #262238;
-}
-.rarity-options input {
-  position: absolute;
-  left: 12px;
-  top: 12px;
-  width: auto;
-  margin: 0;
-  accent-color: #c9b5f8;
-}
-.rarity-options strong {
-  font-size: 13px;
-}
-.rarity-options small {
-  margin-top: 2px;
-}
 
 .button-row {
   display: flex;
@@ -430,47 +520,102 @@ button:disabled {
 .notice-cost {
   color: #8f93a8;
 }
-.steps {
-  list-style: none;
-  padding: 0;
-  margin: 6px 0 4px;
-  display: grid;
-  gap: 8px;
+/* Card-making progress: status line that cross-fades + gauge bar with percent. */
+.gen-progress {
+  margin: 14px 0 12px;
 }
-.steps li {
+.gen-progress__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.gen-progress__label {
   position: relative;
-  padding-left: 26px;
-  color: #6f7389;
-  font-size: 14px;
+  flex: 1;
+  min-height: 22px;
 }
-.steps li::before {
-  content: '';
+.gen-progress__text {
   position: absolute;
-  left: 4px;
-  top: 5px;
-  width: 11px;
-  height: 11px;
-  border-radius: 50%;
-  border: 2px solid #4a4f68;
-}
-.steps li.done {
-  color: #c9cbe0;
-}
-.steps li.done::before {
-  background: #a78bfa;
-  border-color: #a78bfa;
-}
-.steps li.now {
+  inset: 0 auto auto 0;
+  white-space: nowrap;
   color: #ececf3;
+  font-size: 15px;
   font-weight: 600;
 }
-.steps li.now::before {
-  border-color: #c9b5f8;
-  animation: step-pulse 1s ease-in-out infinite alternate;
+.gen-progress__text.is-in {
+  animation: gen-text-in 0.45s ease-out both;
 }
-@keyframes step-pulse {
+.gen-progress__text.is-out {
+  animation: gen-text-out 0.35s ease-in both;
+}
+@keyframes gen-text-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes gen-text-out {
   to {
-    box-shadow: 0 0 0 5px rgba(201, 181, 248, 0.15);
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+.gen-progress__percent {
+  color: #c9b5f8;
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.gen-progress__track {
+  position: relative;
+  height: 10px;
+  border-radius: 999px;
+  background: #23273a;
+  overflow: hidden;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+.gen-progress__fill {
+  position: relative;
+  height: 100%;
+  min-width: 10px;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #7c5fd6, #a78bfa 55%, #d8c8ff);
+  box-shadow: 0 0 12px rgba(167, 139, 250, 0.55);
+  transition: width 0.35s ease-out;
+  overflow: hidden;
+}
+.gen-progress__fill::after {
+  /* A light sweep across the filled part, so the bar looks alive between updates. */
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    100deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.45) 50%,
+    transparent 80%
+  );
+  transform: translateX(-100%);
+  animation: gen-sweep 1.6s ease-in-out infinite;
+}
+@keyframes gen-sweep {
+  to {
+    transform: translateX(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gen-progress__text.is-in,
+  .gen-progress__text.is-out,
+  .gen-progress__fill::after {
+    animation: none;
+  }
+  .gen-progress__text.is-out {
+    display: none;
+  }
+  .gen-progress__fill {
+    transition: none;
   }
 }
 .rarity-label {

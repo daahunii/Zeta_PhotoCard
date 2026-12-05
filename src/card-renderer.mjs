@@ -210,7 +210,6 @@ function drawSurface(c, rarity, area, random, logo) {
 
 function drawBadge(c, rarity, area) {
   const style = STYLE[rarity];
-  const hx = area.x + 40;
   const hy = area.y + 44;
   c.font = rarity === 'AR' ? '800 34px sans-serif' : '900 40px sans-serif';
   const w = c.measureText(style.label).width + (rarity === 'AR' ? 44 : 64);
@@ -335,7 +334,7 @@ function drawText(c, rarity, area, model) {
     c.font = '500 40px sans-serif';
     const { rows, clipped: quoteClipped } = wrapText(
       c,
-      `“${quote.replace(/^[“\"]|[”\"]$/g, '')}”`,
+      `“${quote.replace(/^[“"]|[”"]$/g, '')}”`,
       tw,
       3,
     );

@@ -9,8 +9,8 @@ import {
   profileIdentity,
   profileCandidates,
   popupProfile,
-} from '../src/zeta-source.mjs';
-import { fetchChatProfile } from '../src/profile-image.mjs';
+} from '../../src/zeta-source.mjs';
+import { fetchChatProfile } from '../../src/profile-image.mjs';
 const base = 'https://image.zeta-ai.io/profile-image/plot-a/character-a/avatar.jpeg';
 function dom() {
   return parseHTML(
@@ -22,14 +22,6 @@ function dom() {
       ).join('') +
       '</body></html>',
   ).document;
-}
-function selection(start, end = start) {
-  return {
-    isCollapsed: false,
-    rangeCount: 1,
-    toString: () => start.textContent,
-    getRangeAt: () => ({ startContainer: start.firstChild, endContainer: end.firstChild }),
-  };
 }
 test('only observed same-character srcset images are candidates', () => {
   const doc = dom(),

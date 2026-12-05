@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { nextRange, idsInRange, pickCharacter } from '../src/capture/range.mjs';
+import { nextRange, idsInRange, pickCharacter } from '../../src/capture/range.mjs';
 
 const ids = ['a', 'b', 'c', 'd', 'e'];
 const r = (startId, endId) => ({ startId, endId });

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { finalizePlan, createGeminiPlanner, DEFAULT_TITLE } from './plan.mjs';
+import { finalizePlan, createGeminiPlanner, DEFAULT_TITLE } from '../../server/plan.mjs';
 
 const lines = [
   { speaker: 'Unknown', characterKey: '', text: '서점 앞, 비가 쏟아진다.' },

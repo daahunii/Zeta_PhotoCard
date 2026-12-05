@@ -26,7 +26,6 @@ export function createSelectionMode(
   },
 ): { start(): void; stop(): void; active(): boolean; range(): import('./capture/range.mjs').Range };
 export function messageNodes(doc: Document): HTMLElement[];
-export function messageNodeOf(el: EventTarget | null): HTMLElement | null;
 export function avatarOf(node: Element): { image: HTMLImageElement | null; candidates: string[] };
 export function describeChat(doc: Document): Record<string, unknown>;
 export function describeNode(node: Element): Record<string, unknown>;

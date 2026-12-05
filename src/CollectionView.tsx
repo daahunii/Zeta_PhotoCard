@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { SealedPack } from './SealedPack';
 import { PackOpening } from './PackOpening';
 import { HoloCard } from './HoloCard';
@@ -119,9 +119,13 @@ function Thumb({ card, onClick }: { card: StoredCard; onClick: () => void }) {
   const url = useBlobUrl(card.imageBlob, card.id);
   const rarity = rarityOf(card);
   return (
-    <button className={`binder-thumb r-${card.opened ? rarity : 'sealed'}`} onClick={onClick}>
+    <button
+      type="button"
+      className={`binder-thumb r-${card.opened ? rarity : 'sealed'}`}
+      onClick={onClick}
+    >
       {card.opened ? (
-        <img src={url} alt={card.title} loading="lazy" />
+        <img src={url || undefined} alt={card.title} loading="lazy" />
       ) : (
         <div className="sealed-thumb">✦</div>
       )}
@@ -134,8 +138,32 @@ function Thumb({ card, onClick }: { card: StoredCard; onClick: () => void }) {
   );
 }
 
-/** Personal binder: search, view and delete collected cards. */
+function BinderIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+      <rect
+        x="4.5"
+        y="3"
+        width="15"
+        height="18"
+        rx="2.5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.7"
+      />
+      <path d="M8.5 3v18" stroke="currentColor" strokeWidth="1.7" />
+      <rect x="11.2" y="7.5" width="5.3" height="7" rx="1" fill="currentColor" opacity=".85" />
+    </svg>
+  );
+}
+
+/**
+ * Personal binder: an icon button in the header that opens a full-panel popup.
+ * The popup lists the collected cards; picking one shows it (pack, holo card, delete).
+ * A full-panel <dialog> keeps the zoomed card from being clipped by the popup box.
+ */
 export function Binder() {
+  const dialog = useRef<HTMLDialogElement>(null);
   const [cards, setCards] = useState<StoredCard[]>([]);
   const [selected, setSelected] = useState<StoredCard | null>(null);
   const [filter, setFilter] = useState('');
@@ -157,12 +185,24 @@ export function Binder() {
     };
   }, []);
 
+  function openBinder() {
+    setSelected(null);
+    setConfirmDelete(false);
+    setError('');
+    dialog.current?.showModal();
+  }
+
+  function pick(card: StoredCard | null) {
+    setSelected(card);
+    setConfirmDelete(false);
+    dialog.current?.scrollTo({ top: 0 });
+  }
+
   async function remove() {
     if (!selected) return;
     try {
       await deleteCard(selected.id);
-      setSelected(null);
-      setConfirmDelete(false);
+      pick(null);
       notifyChanged();
     } catch {
       setError('카드를 삭제하지 못했습니다.');
@@ -175,43 +215,109 @@ export function Binder() {
   );
 
   return (
-    <details className="binder">
-      <summary>내 바인더 · {cards.length}장</summary>
-      <small>이 브라우저에 저장됩니다. 확장 프로그램을 삭제하면 사라질 수 있습니다.</small>
-      <label>
-        캐릭터·제목 검색
-        <input value={filter} onChange={(e) => setFilter(e.target.value)} />
-      </label>
-      {cards.length === 0 && <p>아직 모은 카드가 없습니다.</p>}
-      {cards.length > 0 && visible.length === 0 && <p>검색 결과가 없습니다.</p>}
-      <div className="binder-grid">
-        {visible.map((card) => (
-          <Thumb
-            key={card.id}
-            card={card}
-            onClick={() => {
-              setSelected(card);
-              setConfirmDelete(false);
-            }}
-          />
-        ))}
-      </div>
-      {selected && (
-        <>
-          <button onClick={() => setSelected(null)}>선택 닫기</button>
-          <CollectedCard key={selected.id} card={selected} onUpdate={setSelected} />
-          {confirmDelete ? (
-            <div>
-              <p>이 카드를 바인더에서 삭제할까요? 삭제한 번호는 다시 쓰지 않습니다.</p>
-              <button onClick={() => void remove()}>삭제 확인</button>
-              <button onClick={() => setConfirmDelete(false)}>취소</button>
+    <>
+      <button
+        type="button"
+        className="binder-button"
+        onClick={openBinder}
+        aria-haspopup="dialog"
+        aria-label={`내 바인더 열기, ${cards.length}장`}
+        title="내 바인더"
+      >
+        <BinderIcon />
+        {cards.length > 0 && <span className="binder-count">{cards.length}</span>}
+      </button>
+
+      <dialog
+        ref={dialog}
+        className="binder-dialog"
+        aria-label="내 바인더"
+        onCancel={(e) => {
+          // Escape first shrinks a zoomed card; only the next Escape closes the binder.
+          if (dialog.current?.querySelector('.holo.lifted')) e.preventDefault();
+        }}
+        onClose={() => pick(null)}
+        onClick={(e) => e.target === dialog.current && dialog.current?.close()}
+      >
+        <div className="binder-sheet">
+          <div className="binder-top">
+            {selected ? (
+              <button type="button" className="binder-back" onClick={() => pick(null)}>
+                ← 목록
+              </button>
+            ) : (
+              <h2>
+                내 바인더 <span>{cards.length}장</span>
+              </h2>
+            )}
+            <button
+              type="button"
+              className="binder-close"
+              aria-label="바인더 닫기"
+              onClick={() => dialog.current?.close()}
+            >
+              ✕
+            </button>
+          </div>
+
+          {selected ? (
+            <div className="binder-detail">
+              <CollectedCard key={selected.id} card={selected} onUpdate={setSelected} />
+              {confirmDelete ? (
+                <div className="binder-confirm">
+                  <p>이 카드를 바인더에서 삭제할까요? 삭제한 번호는 다시 쓰지 않습니다.</p>
+                  <button type="button" onClick={() => void remove()}>
+                    삭제 확인
+                  </button>
+                  <button type="button" onClick={() => setConfirmDelete(false)}>
+                    취소
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  className="link-button"
+                  onClick={() => setConfirmDelete(true)}
+                >
+                  카드 삭제
+                </button>
+              )}
             </div>
           ) : (
-            <button onClick={() => setConfirmDelete(true)}>카드 삭제</button>
+            <>
+              {cards.length > 0 && (
+                <input
+                  className="binder-search"
+                  type="search"
+                  placeholder="캐릭터·제목 검색"
+                  aria-label="캐릭터·제목 검색"
+                  value={filter}
+                  onChange={(e) => setFilter(e.target.value)}
+                />
+              )}
+              {cards.length === 0 && (
+                <p className="binder-empty">
+                  아직 모은 카드가 없습니다.
+                  <br />
+                  대화를 골라 첫 카드를 만들어 보세요.
+                </p>
+              )}
+              {cards.length > 0 && visible.length === 0 && (
+                <p className="binder-empty">검색 결과가 없습니다.</p>
+              )}
+              <div className="binder-grid">
+                {visible.map((card) => (
+                  <Thumb key={card.id} card={card} onClick={() => pick(card)} />
+                ))}
+              </div>
+              <small className="binder-note">
+                이 브라우저에 저장됩니다. 확장 프로그램을 삭제하면 사라질 수 있습니다.
+              </small>
+            </>
           )}
-        </>
-      )}
-      {error && <p role="alert">{error}</p>}
-    </details>
+          {error && <p role="alert">{error}</p>}
+        </div>
+      </dialog>
+    </>
   );
 }

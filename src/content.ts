@@ -22,6 +22,8 @@ type Profile = ReturnType<typeof popupProfile>;
 /** Waits until the character viewer shows a large enough image of the same character. */
 function waitForProfile(characterKey: string): Promise<Profile> {
   return new Promise((resolve) => {
+    // Assigned after `finish` is defined, because `finish` clears it.
+    // eslint-disable-next-line prefer-const
     let timer: ReturnType<typeof setTimeout>;
     const finish = (value: Profile) => {
       observer.disconnect();

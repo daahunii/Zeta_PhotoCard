@@ -1,4 +1,11 @@
-import { MESSAGE_TYPES, captureKey, clearTab, sanitizeLines } from './capture/protocol.mjs';
+import {
+  MESSAGE_TYPES,
+  acceptRange,
+  captureKey,
+  clearTab,
+  frameTarget,
+  sanitizeLines,
+} from './capture/protocol.mjs';
 import { pickCharacter } from './capture/range.mjs';
 import { profileIdentity } from './zeta-source.mjs';
 
@@ -64,24 +71,29 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
   ) {
     const lines = sanitizeLines(message.lines);
     if (!lines) return;
-    void chrome.storage.session.set({
-      [captureKey(sender.tab.id)]: {
-        lines,
-        character: pickCharacter(lines),
-        limited: message.limited === true,
-        limitReason:
-          message.reason === 'chars' ? 'chars' : message.reason === 'count' ? 'count' : undefined,
-        // Structure-only troubleshooting info (no message text), size-capped.
-        debug: (() => {
-          try {
-            const json = JSON.stringify(message.debug ?? null);
-            return json.length <= 8000 ? JSON.parse(json) : json.slice(0, 8000);
-          } catch {
-            return null;
-          }
-        })(),
-        updatedAt: new Date().toISOString(),
-      },
+    const key = captureKey(sender.tab.id);
+    void chrome.storage.session.get(key).then((stored) => {
+      if (!acceptRange(stored[key], sender.frameId, lines)) return;
+      return chrome.storage.session.set({
+        [key]: {
+          lines,
+          frameId: sender.frameId,
+          character: pickCharacter(lines),
+          limited: message.limited === true,
+          limitReason:
+            message.reason === 'chars' ? 'chars' : message.reason === 'count' ? 'count' : undefined,
+          // Structure-only troubleshooting info (no message text), size-capped.
+          debug: (() => {
+            try {
+              const json = JSON.stringify(message.debug ?? null);
+              return json.length <= 8000 ? JSON.parse(json) : json.slice(0, 8000);
+            } catch {
+              return null;
+            }
+          })(),
+          updatedAt: new Date().toISOString(),
+        },
+      });
     });
     return;
   }
@@ -98,8 +110,16 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
     if (message.type === MESSAGE_TYPES.start || message.type === MESSAGE_TYPES.cancel) {
       void chrome.storage.session.remove(captureKey(tabId));
     }
-    chrome.tabs
-      .sendMessage(tabId, { type: message.type })
+    const key = captureKey(tabId);
+    chrome.storage.session
+      .get(key)
+      .then((stored) => {
+        const target = frameTarget(message.type, stored[key]);
+        const request = { type: message.type };
+        return target
+          ? chrome.tabs.sendMessage(tabId, request, target)
+          : chrome.tabs.sendMessage(tabId, request);
+      })
       .then((result) => {
         if (message.type === MESSAGE_TYPES.finalize) return respond(checkFinalize(result));
         if (message.type === MESSAGE_TYPES.diagnose) {

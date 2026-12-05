@@ -189,12 +189,6 @@ export function messageNodes(doc) {
   return readChat(doc).nodes;
 }
 
-/** Message node for a click target, or null (e.g. regeneration controls). */
-export function messageNodeOf(el) {
-  const doc = el?.ownerDocument || el?.parentElement?.ownerDocument;
-  return doc ? readChat(doc).nodeOf(el) : null;
-}
-
 /** Lines inside a range, from an already-read chat. */
 export function linesFromRange(lines, range) {
   const ids = idsInRange(

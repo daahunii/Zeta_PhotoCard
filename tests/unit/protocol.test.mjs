@@ -1,6 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { sanitizeLines, clearTab, MESSAGE_TYPES } from '../src/capture/protocol.mjs';
+import {
+  sanitizeLines,
+  clearTab,
+  MESSAGE_TYPES,
+  frameTarget,
+  acceptRange,
+} from '../../src/capture/protocol.mjs';
 
 const img = 'https://image.zeta-ai.io/profile-image/plot-a/character-a/avatar.jpeg?w=64';
 const line = (i, extra = {}) => ({
@@ -72,4 +78,28 @@ test('sanitizeLines accepts the current three-part avatar URL', () => {
   ]);
   assert.equal(l.characterKey, 'profile-image/80c91ce6');
   assert.deepEqual(l.imageCandidates, [url]);
+});
+
+// A Zeta tab can hold more than one frame.pingpong.ai/v1 frame. Requests that read
+// the selection must go to the frame that reported it, not to whichever answers first.
+test('finalize and diagnose go only to the frame that reported the selection', () => {
+  const capture = { lines: [{ id: 'message-1' }], frameId: 3 };
+  assert.deepEqual(frameTarget(MESSAGE_TYPES.finalize, capture), { frameId: 3 });
+  assert.deepEqual(frameTarget(MESSAGE_TYPES.diagnose, capture), { frameId: 3 });
+});
+
+test('start and cancel reach every frame; unknown frame falls back to the whole tab', () => {
+  const capture = { lines: [], frameId: 3 };
+  assert.equal(frameTarget(MESSAGE_TYPES.start, capture), undefined);
+  assert.equal(frameTarget(MESSAGE_TYPES.cancel, capture), undefined);
+  assert.equal(frameTarget(MESSAGE_TYPES.finalize, undefined), undefined);
+  assert.equal(frameTarget(MESSAGE_TYPES.finalize, { lines: [] }), undefined);
+});
+
+test('an empty report from another frame does not replace a real selection', () => {
+  const prev = { lines: [{ id: 'message-1' }], frameId: 3 };
+  assert.equal(acceptRange(prev, 5, []), false); // empty side frame
+  assert.equal(acceptRange(prev, 5, [{ id: 'message-9' }]), true);
+  assert.equal(acceptRange(prev, 3, []), true); // same frame cleared its selection
+  assert.equal(acceptRange(undefined, 5, []), true);
 });

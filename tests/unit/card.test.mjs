@@ -1,8 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createCanvas, loadImage } from '@napi-rs/canvas';
-import { renderCard, CARD_WIDTH, CARD_HEIGHT } from '../src/card-renderer.mjs';
-import { validateInput, buildPrompt } from './app.mjs';
+import { renderCard, CARD_WIDTH, CARD_HEIGHT } from '../../src/card-renderer.mjs';
 const model = {
   title: 'Rainy evening',
   quote: 'Share my umbrella?',
@@ -49,25 +48,6 @@ test('overlong card text is reported rather than silently exported', async () =>
     true,
   );
 });
-test('identity rules take priority and notes are bounded', () => {
-  const prompt = buildPrompt({ ...model, scene: 'rain', context: [], identityNotes: 'amber eyes' });
-  assert.ok(prompt.includes('higher priority'));
-  assert.ok(prompt.includes('amber eyes'));
-  assert.ok(prompt.includes('eye color'));
-  assert.throws(
-    () =>
-      validateInput({
-        consent: true,
-        characterName: 'Mori',
-        quote: 'Hi',
-        scene: 'rain',
-        context: [],
-        identityNotes: 'x'.repeat(1201),
-      }),
-    /identity notes/,
-  );
-});
-
 test('selected dialogue is printed on the front face', async () => {
   const image = await loadImage('artifacts/gemini-smoke-test/generated.jpg');
   const draw = (quote) => {

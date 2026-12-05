@@ -65,7 +65,7 @@ await new Promise<void>((resolve) =>
 );
 const chatDoc = frame.contentDocument!;
 const mode = createSelectionMode(chatDoc, {
-  onChange: (_range, lines, { limited, reason }) => {
+  onChange: (_range, lines, { limited }) => {
     const clean = sanitizeLines(lines) || [];
     void session.set({
       [captureKey(TAB_ID)]: {

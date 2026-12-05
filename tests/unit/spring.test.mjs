@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createSpring, SPRINGS } from '../src/holo/spring.mjs';
+import { createSpring, SPRINGS } from '../../src/holo/spring.mjs';
 
 function run(spring, frames, dt) {
   for (let i = 0; i < frames; i++) spring.step(dt);

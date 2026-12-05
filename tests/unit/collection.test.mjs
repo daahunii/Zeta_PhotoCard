@@ -10,7 +10,7 @@ import {
   FOIL_BY_RARITY,
   rarityOf,
   getCard,
-} from '../src/collection.mjs';
+} from '../../src/collection.mjs';
 const draft = (id, key) => ({
   id,
   characterKey: key,

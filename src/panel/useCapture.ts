@@ -4,6 +4,8 @@ import { fetchChatProfile } from '../profile-image.mjs';
 import { chooseRarity, issueCard, type StoredCard } from '../collection.mjs';
 import { readReferenceImage, requestCard } from './generate';
 import { loadCapture } from './storage';
+import { canvasEncoder, compactImage } from './compact-image.mjs';
+import type { GenerationPhase } from './progress.mjs';
 import type { CaptureState, CaptureStatus, FinalizeResult } from './types';
 
 type Finalized = Extract<FinalizeResult, { ok: true }>;
@@ -32,7 +34,12 @@ function send(type: string, tabId: number): Promise<any> {
 export function useCapture(token: string) {
   const [status, setStatus] = useState<CaptureStatus>('idle');
   const [capture, setCapture] = useState<CaptureState | null>(null);
-  const [step, setStep] = useState(0);
+  // Real phase of card making and when it began; the panel derives the bar from it.
+  const [phase, setPhaseState] = useState<{ name: GenerationPhase; since: number }>({
+    name: 'prepare',
+    since: 0,
+  });
+  const setPhase = (name: GenerationPhase) => setPhaseState({ name, since: performance.now() });
   const [error, setError] = useState('');
   const [card, setCard] = useState<StoredCard | null>(null);
   const tabRef = useRef<number | null>(null);
@@ -100,6 +107,8 @@ export function useCapture(token: string) {
     openPort(tabId);
     setCapture(await loadCapture(tabId));
     setStatus('selecting');
+    // openPort only touches refs, so a stale closure is safe.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const cancel = useCallback(async () => {
@@ -143,10 +152,9 @@ export function useCapture(token: string) {
     }
     setStatus('generating');
     setError('');
-    setStep(0);
+    setPhase('prepare');
     const controller = new AbortController();
     abort.current = controller;
-    const timers = [8, 25].map((s, i) => window.setTimeout(() => setStep(i + 2), s * 1000));
     try {
       // 1. Selected lines + large profile from the chat (kept for retries).
       if (!finalized.current) {
@@ -167,7 +175,7 @@ export function useCapture(token: string) {
         { signal: controller.signal },
       );
       const reference = await readReferenceImage(blob);
-      setStep(1);
+      setPhase('request');
 
       // 2. Rarity is drawn before generation because it decides the composition.
       const rarity = chooseRarity();
@@ -186,10 +194,12 @@ export function useCapture(token: string) {
         },
         controller.signal,
       );
-      setStep(3);
+      setPhase('finish');
 
       // 3. Issue right away so closing the panel can't lose a paid result.
-      const imageBlob = await (await fetch(made.imageDataUrl)).blob();
+      const generated = await (await fetch(made.imageDataUrl)).blob();
+      // PNG → WebP (or JPEG) before IndexedDB; see compact-image.mjs.
+      const imageBlob = await compactImage(generated, canvasEncoder(generated));
       const stored = await issueCard({
         id: crypto.randomUUID(),
         characterKey: await hashKey(character.characterKey),
@@ -203,14 +213,15 @@ export function useCapture(token: string) {
       });
       notifyCollection();
       finalized.current = null;
+      // Let the bar land on 100% for a moment before the pack appears.
+      setPhase('done');
+      await new Promise((resolve) => setTimeout(resolve, 450));
       setCard(stored);
       setStatus('done');
     } catch (e) {
       if (controller.signal.aborted) return;
       setError(e instanceof Error ? e.message : '카드를 만들지 못했습니다.');
       setStatus('error');
-    } finally {
-      timers.forEach(clearTimeout);
     }
   }, [status, token]);
 
@@ -240,7 +251,7 @@ export function useCapture(token: string) {
   return {
     status,
     capture,
-    step,
+    phase,
     error,
     card,
     canRetry: !!finalized.current,

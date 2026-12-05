@@ -22,7 +22,7 @@ const model = {
 function draw(file, rarity, side) {
   const canvas = createCanvas(1260, 1760);
   renderCard(canvas.getContext('2d'), art, { ...model, rarity }, side, logo);
-  fs.writeFileSync(`${out}/${file}`, canvas.toBuffer('image/png'));
+  fs.writeFileSync(`${out}/${file}`, canvas.toBuffer('image/webp', 88));
 }
-for (const r of ['AR', 'SR', 'SAR']) draw(`v2-front-${r.toLowerCase()}.png`, r, 'front');
-draw('v2-back.png', 'AR', 'back');
+for (const r of ['AR', 'SR', 'SAR']) draw(`v2-front-${r.toLowerCase()}.webp`, r, 'front');
+draw('v2-back.webp', 'AR', 'back');

@@ -41,7 +41,9 @@ export function createOpenAIProvider({
         try {
           const body = await response.json();
           errorCode = body?.error?.code;
-        } catch {}
+        } catch {
+          // Body was not JSON: fall through to the status-code message.
+        }
         if (errorCode === 'insufficient_quota' || errorCode === 'billing_hard_limit_reached')
           throw safeError(
             429,

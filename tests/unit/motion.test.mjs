@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { zoomScale, FIRST_ZOOM_SPIN, MAX_ZOOM } from '../src/holo/zoom.mjs';
-import { PACK_TIMELINE, packPhases } from '../src/pack/timeline.mjs';
+import { zoomScale, FIRST_ZOOM_SPIN, MAX_ZOOM } from '../../src/holo/zoom.mjs';
+import { PACK_TIMELINE, packPhases } from '../../src/pack/timeline.mjs';
 
 test('zoom fills most of a narrow side panel instead of staying at 1x', () => {
   // 250px card in a 400 x 900 side panel
@@ -36,4 +36,17 @@ test('pack opening runs tear → emerge → drop → flip in order', () => {
 
 test('reduced motion skips straight to the card', () => {
   assert.deepEqual(packPhases(true), [{ phase: 'done', at: 0 }]);
+});
+
+// Chrome rasterizes content inside a 3D (perspective) context at its layout size,
+// so a card scaled up by transform turns blurry. The card is laid out at MAX_ZOOM
+// times its slot and scaled down at rest; zooming then never upsamples the raster.
+test('holo card is laid out at MAX_ZOOM and scaled down at rest, so zoom stays sharp', async () => {
+  const fs = await import('node:fs');
+  const css = fs.readFileSync('src/holo/holo.css', 'utf8');
+  const k = Number(css.match(/--k:\s*([\d.]+)/)?.[1]);
+  assert.equal(k, MAX_ZOOM);
+  const move = css.match(/\.holo__move\s*\{([^}]*)\}/)[1];
+  assert.match(move, /width:\s*calc\(var\(--k\)\s*\*\s*100%\)/);
+  assert.match(move, /scale\(calc\(var\(--s\)\s*\/\s*var\(--k\)\)\)/);
 });
