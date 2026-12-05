@@ -30,3 +30,12 @@ export function messageNodeOf(el: EventTarget | null): HTMLElement | null;
 export function avatarOf(node: Element): { image: HTMLImageElement | null; candidates: string[] };
 export function describeChat(doc: Document): Record<string, unknown>;
 export function describeNode(node: Element): Record<string, unknown>;
+export function readChat(doc: Document): {
+  lines: ChatLine[];
+  nodes: HTMLElement[];
+  nodeOf(target: EventTarget | null): HTMLElement | null;
+};
+export function linesFromRange(
+  lines: ChatLine[],
+  range: import('./capture/range.mjs').Range,
+): ChatLine[];

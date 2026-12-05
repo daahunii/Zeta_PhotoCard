@@ -208,3 +208,211 @@
   color: #858b9c;
   margin-top: 12px;
 }
+
+/* ---------- tearing strip (looks like the pack until it rips) ---------- */
+.booster__tear {
+  position: absolute;
+  top: 20px;
+  left: 3px;
+  right: 3px;
+  height: 30px;
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(155deg, #20212d, #2a2a3a);
+  /* zigzag bottom edge */
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% 70%,
+    95% 100%,
+    90% 70%,
+    85% 100%,
+    80% 70%,
+    75% 100%,
+    70% 70%,
+    65% 100%,
+    60% 70%,
+    55% 100%,
+    50% 70%,
+    45% 100%,
+    40% 70%,
+    35% 100%,
+    30% 70%,
+    25% 100%,
+    20% 70%,
+    15% 100%,
+    10% 70%,
+    5% 100%,
+    0 70%
+  );
+}
+
+/* ---------- pack-opening stage ---------- */
+.pack-stage {
+  --card-w: 222px;
+  position: relative;
+  width: 272px;
+  max-width: 100%;
+  height: 620px;
+  margin: 0 auto;
+  cursor: pointer;
+  outline: none;
+}
+.pack-stage__pack {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 170px;
+  margin: 0;
+  z-index: 2;
+  transition:
+    transform 0.55s cubic-bezier(0.55, 0, 0.75, 0.2),
+    opacity 0.45s ease-in;
+}
+.pack-stage__card {
+  position: absolute;
+  z-index: 1;
+  left: calc(50% - var(--card-w) / 2);
+  top: 216px;
+  width: var(--card-w);
+  aspect-ratio: 1260 / 1760;
+  perspective: 900px;
+  transition: transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.pack-stage__flip {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.8s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+.pack-stage__flip canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 4.6% / 3.3%;
+  backface-visibility: hidden;
+  box-shadow: 0 10px 24px -8px #000c;
+}
+.pack-stage__front {
+  transform: rotateY(180deg);
+}
+.pack-stage__flash {
+  position: absolute;
+  z-index: 4;
+  left: 0;
+  right: 0;
+  top: 200px;
+  height: 40px;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(ellipse at center, #fff 0%, #e7dcff99 30%, transparent 70%);
+}
+
+/* 0. a little wiggle as the pack is grabbed */
+.pack-stage.is-tearing .pack-stage__pack {
+  animation: pack-wiggle 0.35s ease-in-out;
+}
+/* 1. tearing: the top seal and strip rip off, the cut edge turns jagged */
+.pack-stage.has-tearing .booster__tear {
+  opacity: 1;
+  animation: tear-away 0.6s 0.18s cubic-bezier(0.4, 0, 0.6, 1) forwards;
+}
+.pack-stage.has-tearing .booster__seal--top {
+  animation: tear-away 0.6s 0.18s cubic-bezier(0.4, 0, 0.6, 1) forwards;
+}
+.pack-stage.has-tearing .booster__face {
+  clip-path: polygon(
+    0 34px,
+    5% 30px,
+    10% 34px,
+    15% 30px,
+    20% 34px,
+    25% 30px,
+    30% 34px,
+    35% 30px,
+    40% 34px,
+    45% 30px,
+    50% 34px,
+    55% 30px,
+    60% 34px,
+    65% 30px,
+    70% 34px,
+    75% 30px,
+    80% 34px,
+    85% 30px,
+    90% 34px,
+    95% 30px,
+    100% 34px,
+    100% 100%,
+    0 100%
+  );
+  transition: clip-path 0s 0.3s;
+}
+.pack-stage.has-tearing .pack-stage__flash {
+  animation: tear-flash 0.5s 0.2s ease-out;
+}
+/* 2. emerging: the card back slides up out of the opened pack */
+.pack-stage.has-emerging .pack-stage__card {
+  transform: translateY(-200px);
+}
+/* 3. dropping: the empty pack falls away, the card settles in the middle */
+.pack-stage.has-dropping .pack-stage__pack {
+  transform: translateY(140px) rotate(7deg);
+  opacity: 0;
+}
+.pack-stage.has-dropping .pack-stage__card {
+  transform: translateY(-70px) scale(1.08);
+}
+/* 4. flipping: turn over to the front */
+.pack-stage.has-flipping .pack-stage__flip {
+  transform: rotateY(180deg);
+}
+
+@keyframes pack-wiggle {
+  25% {
+    transform: rotate(-2deg);
+  }
+  50% {
+    transform: rotate(2deg);
+  }
+  75% {
+    transform: rotate(-1deg);
+  }
+}
+@keyframes tear-away {
+  0% {
+    transform: none;
+    opacity: 1;
+  }
+  30% {
+    transform: translate(6px, -6px) rotate(3deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(70px, -90px) rotate(24deg);
+    opacity: 0;
+  }
+}
+@keyframes tear-flash {
+  0% {
+    opacity: 0;
+    transform: scaleX(0.2);
+  }
+  40% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleX(1.1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pack-stage * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

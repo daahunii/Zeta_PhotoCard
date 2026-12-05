@@ -4,3 +4,4 @@ package-lock.json
 artifacts
 src/zeta-logo.ts
 docs/_archive
+dev/mockups/holo-prototype.html

@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { SealedPack } from './SealedPack';
+import { PackOpening } from './PackOpening';
 import { HoloCard } from './HoloCard';
 import { deleteCard, listCards, rarityOf, revealCard, type StoredCard } from './collection.mjs';
 
@@ -40,6 +41,8 @@ export function CollectedCard({
   const url = useBlobUrl(card.imageBlob, card.id);
   const [opening, setOpening] = useState(false);
   const [justOpened, setJustOpened] = useState(false);
+  // True while the pack-opening show plays (the card is already saved as opened).
+  const [unboxing, setUnboxing] = useState(false);
   const [error, setError] = useState('');
   const rarity = rarityOf(card);
   const data = useMemo(
@@ -64,8 +67,9 @@ export function CollectedCard({
     if (opening) return;
     setOpening(true);
     try {
-      onUpdate(await revealCard(card.id));
-      setJustOpened(true);
+      const opened = await revealCard(card.id);
+      setUnboxing(true);
+      onUpdate(opened);
       notifyChanged();
     } catch {
       setError('개봉 정보를 저장하지 못했습니다. 다시 시도해 주세요.');
@@ -84,6 +88,20 @@ export function CollectedCard({
           onOpen={() => void open()}
         />
         {error && <p role="alert">{error}</p>}
+      </section>
+    );
+  }
+
+  if (unboxing && data) {
+    return (
+      <section className="collected">
+        <PackOpening
+          card={data}
+          onDone={() => {
+            setUnboxing(false);
+            setJustOpened(true);
+          }}
+        />
       </section>
     );
   }

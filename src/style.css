@@ -507,7 +507,8 @@ button:disabled {
 }
 .holo-slot {
   margin: 14px auto 0;
-  max-width: 360px;
+  /* Smaller than the panel so the first click can grow it to fill the screen. */
+  max-width: 250px;
 }
 .settings {
   margin-top: 24px;

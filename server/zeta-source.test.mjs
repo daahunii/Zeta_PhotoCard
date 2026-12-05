@@ -419,3 +419,96 @@ test('a newly appended reply appears while selection mode is active', async () =
   assert.equal(lines.at(-1).text, 'Streaming reply');
   mode.stop();
 });
+
+// ---- stability and performance ----
+
+const tick = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function liveReplyDoc() {
+  return parseHTML(
+    `<html><body><div id="message-MESSAGE-a"><button><img alt="Haru" src="${haruUrl}"></button><div class="chat">First</div></div><div class="carousel"><div class="slide"><div><button><img alt="Haru" src="${haruUrl}"></button><div class="chat">Streaming…</div></div></div><button>Regenerate</button></div></body></html>`,
+  ).document;
+}
+
+test('selection ending on the ID-less latest reply survives re-rendering it', () => {
+  const doc = liveReplyDoc();
+  const lines = listMessages(doc);
+  const range = { startId: lines[0].id, endId: lines[1].id };
+  // Zeta streams the reply and React replaces the element (the injected id is lost).
+  const slide = doc.querySelector('.slide');
+  slide.innerHTML = `<div><button><img alt="Haru" src="${haruUrl}"></button><div class="chat">Streaming… done.</div></div>`;
+  assert.deepEqual(
+    linesInRange(doc, range).map((l) => l.text),
+    ['First', 'Streaming… done.'],
+  );
+});
+
+test('a message with several bubbles is one line with all visible text', () => {
+  const doc = parseHTML(
+    `<html><body><div id="message-MESSAGE-m"><button><img alt="Haru" src="${haruUrl}"></button><div class="chat">그는 찻잔을 내려놓았다.</div><div class="chat">3년입니다, 황후.</div><div aria-hidden="true"><div class="chat">숨은 후보</div></div></div></body></html>`,
+  ).document;
+  const lines = listMessages(doc);
+  assert.equal(lines.length, 1);
+  assert.equal(lines[0].characterKey, profileIdentity(haruUrl));
+  assert.equal(lines[0].text, '그는 찻잔을 내려놓았다.\n3년입니다, 황후.');
+  let picked = [];
+  const mode = createSelectionMode(doc, { onChange: (_r, value) => (picked = value) });
+  mode.start();
+  doc
+    .querySelectorAll('.chat')[1]
+    .dispatchEvent(new doc.defaultView.Event('click', { bubbles: true, cancelable: true }));
+  assert.equal(picked.length, 1);
+  mode.stop();
+});
+
+function countChatScans(doc) {
+  const original = doc.querySelectorAll.bind(doc);
+  const counter = { n: 0 };
+  doc.querySelectorAll = (selector) => {
+    if (selector === '.chat') counter.n++;
+    return original(selector);
+  };
+  return counter;
+}
+
+function longChat(count) {
+  return parseHTML(
+    '<html><body>' +
+      Array.from(
+        { length: count },
+        (_, i) =>
+          `<div id="message-MESSAGE-${i}">${i % 2 ? '' : `<button><img alt="Haru" src="${haruUrl}"></button>`}<div class="chat">line ${i}</div></div>`,
+      ).join('') +
+      '</body></html>',
+  ).document;
+}
+
+test('one tap scans the chat once', () => {
+  const doc = longChat(200);
+  const mode = createSelectionMode(doc, { onChange: () => {} });
+  mode.start();
+  const scans = countChatScans(doc);
+  doc
+    .querySelector('#message-MESSAGE-120 .chat')
+    .dispatchEvent(new doc.defaultView.Event('click', { bubbles: true, cancelable: true }));
+  assert.ok(scans.n <= 1, `scanned ${scans.n} times`);
+  mode.stop();
+});
+
+test('a burst of streaming updates repaints at most twice', async () => {
+  const doc = longChat(50);
+  const mode = createSelectionMode(doc, { onChange: () => {} });
+  mode.start();
+  await tick(150);
+  const scans = countChatScans(doc);
+  const last = doc.querySelector('#message-MESSAGE-49 .chat');
+  for (let i = 0; i < 12; i++) {
+    last.append(doc.createTextNode(' more'));
+    last.appendChild(doc.createElement('span'));
+    await tick(5);
+  }
+  await tick(250);
+  assert.ok(scans.n <= 2, `repainted ${scans.n} times`);
+  assert.ok(doc.getElementById('message-MESSAGE-49').classList.contains('zeta-card-selectable'));
+  mode.stop();
+});

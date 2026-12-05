@@ -1,4 +1,5 @@
 import { createSpring, SPRINGS, type Spring } from './spring.mjs';
+import { FIRST_ZOOM_SPIN, zoomScale } from './zoom.mjs';
 
 /**
  * Drives one holo card: pointer/tilt input → springs → CSS variables.
@@ -132,7 +133,7 @@ class Controller implements HoloController {
     const vh = window.innerHeight;
     this.move.set({ x: vw / 2 - r.left - r.width / 2, y: vh / 2 - r.top - r.height / 2 });
     this.kick();
-    return Math.min((vw / r.width) * 0.9, (vh / r.height) * 0.9, 1.8);
+    return zoomScale(r, { width: vw, height: vh });
   }
 
   toggleZoom() {
@@ -144,10 +145,10 @@ class Controller implements HoloController {
     this.onZoomChange(true);
     this.scale.set({ s: this.recentre() });
     if (this.firstZoom && !this.reduce) {
-      this.spin = 360; // one full turn the first time the card flies in
+      this.spin = FIRST_ZOOM_SPIN; // a quick double spin the first time it flies in
       this.firstZoom = false;
       this.extra.set({ x: this.spin + (this.flipped ? 180 : 0), y: 0 });
-      this.release(1000);
+      this.release(1400);
     } else {
       this.release(100);
     }

@@ -102,13 +102,20 @@ export function HoloCard({ card, showcase = false }: { card: HoloCardData; showc
 
   return (
     <div className="holo-slot">
-      <div className="holo" data-r={card.rarity} ref={root}>
+      <div
+        className="holo"
+        data-r={card.rarity}
+        ref={root}
+        // Clicks are taken on this flat box: when the card is tilted, Chrome often
+        // hit-tests the 3D-rotated button as its parent, so a button handler would miss.
+        // Keyboard activation of the button bubbles here too, so it runs once.
+        onClick={() => controller.current?.toggleZoom()}
+      >
         <div className="holo__move" ref={move}>
           <button
             type="button"
             className="holo__tilt"
             aria-label={`${card.rarity} 카드 ${zoomed ? '원래 자리로' : '크게 보기'}`}
-            onClick={() => controller.current?.toggleZoom()}
           >
             <div className="holo__back">
               <canvas ref={back} width={CARD_WIDTH} height={CARD_HEIGHT} aria-hidden="true" />
