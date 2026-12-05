@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>대화 캡처 미리보기 (개발용)</title>
+    <style>
+      body {
+        margin: 0;
+        background: #0d0e14;
+        display: flex;
+        min-height: 100vh;
+      }
+      #chat {
+        flex: 1;
+        min-width: 0;
+        border: 0;
+        height: 100vh;
+      }
+      #panel {
+        width: 400px;
+        flex: none;
+        height: 100vh;
+        overflow: auto;
+        border-left: 1px solid #2a2c3a;
+        background: #11131b;
+      }
+    </style>
+  </head>
+  <body>
+    <iframe id="chat" src="/dev/fake-chat.html" title="가짜 제타 대화방"></iframe>
+    <div id="panel"><div id="root"></div></div>
+    <script type="module" src="/dev/panel-preview.ts"></script>
+  </body>
+</html>

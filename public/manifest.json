@@ -1,14 +1,11 @@
 {
   "manifest_version": 3,
-  "name": "Zeta PhotoCard — 연동 프로토타입",
-  "version": "0.2.0",
-  "description": "제타에서 선택한 대사를 개인 포토카드 초안으로 가져옵니다.",
-  "permissions": [
-    "sidePanel",
-    "storage"
-  ],
+  "name": "Zeta PhotoCard",
+  "version": "0.3.1",
+  "description": "제타 대화에서 고른 대사로 캐릭터의 새 장면을 그리고, 포토카드로 만들어 바인더에 모읍니다.",
+  "permissions": ["sidePanel", "storage", "scripting"],
   "action": {
-    "default_title": "포토카드 초안 열기"
+    "default_title": "Zeta PhotoCard 열기"
   },
   "background": {
     "service_worker": "background.js",
@@ -19,19 +16,16 @@
   },
   "content_scripts": [
     {
-      "matches": [
-        "https://zeta-ai.io/*",
-        "https://frame.pingpong.ai/v1/*"
-      ],
-      "js": [
-        "content.js"
-      ],
+      "matches": ["https://zeta-ai.io/*", "https://frame.pingpong.ai/v1/*"],
+      "js": ["content.js"],
       "all_frames": true,
       "run_at": "document_idle"
     }
   ],
   "host_permissions": [
     "http://127.0.0.1/*",
-    "https://image.zeta-ai.io/*"
+    "https://image.zeta-ai.io/*",
+    "https://zeta-ai.io/*",
+    "https://frame.pingpong.ai/*"
   ]
 }

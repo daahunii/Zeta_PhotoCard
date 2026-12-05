@@ -1,0 +1,391 @@
+/*
+ * Holographic card layers. Written from the principles of simeydotme's
+ * pokemon-cards-css (layered gradients + blend modes driven by pointer CSS
+ * variables); no code copied. See docs/research/holo-effect-analysis.md.
+ */
+/* ---------- card structure ---------- */
+.holo {
+  --px: 50%;
+  --py: 50%;
+  --pc: 0;
+  --pl: 0.5;
+  --pt: 0.5;
+  --bx: 50%;
+  --by: 50%;
+  --rx: 0deg;
+  --ry: 0deg;
+  --o: 0;
+  --s: 1;
+  --tx: 0px;
+  --ty: 0px;
+  --radius: 4.6% / 3.3%;
+  width: 100%;
+  aspect-ratio: 1260/1760;
+  position: relative;
+  z-index: calc(var(--s) * 2);
+  transform: translate3d(0, 0, 0.01px);
+  transform-style: preserve-3d;
+}
+.holo.lifted {
+  z-index: 100;
+}
+.holo__move {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  perspective: 640px;
+  transform-style: preserve-3d;
+  transform: translate3d(var(--tx), var(--ty), calc(var(--s) * 120px)) scale(var(--s));
+  will-change: transform;
+}
+.holo__tilt {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  border-radius: var(--radius);
+  transform-style: preserve-3d;
+  transform: rotateY(var(--rx)) rotateX(var(--ry));
+  box-shadow:
+    0 14px 26px -8px #000c,
+    0 2px 14px -6px #000c;
+  transition: box-shadow 0.4s ease;
+  will-change: transform;
+}
+.holo.lifted .holo__tilt {
+  box-shadow:
+    0 0 3px -1px #fff,
+    0 0 4px 1px var(--edge),
+    0 0 16px 3px var(--glow),
+    0 14px 26px -8px #000,
+    0 0 60px -24px var(--glow);
+}
+.holo__tilt:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 3px #9fb6ff,
+    0 14px 26px -8px #000c;
+}
+.holo__tilt > * {
+  grid-area: 1/1;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius);
+  overflow: hidden;
+  transform-style: preserve-3d;
+  pointer-events: none;
+  outline: 1px solid transparent;
+}
+.holo__back {
+  transform: rotateY(180deg) translateZ(1px);
+  backface-visibility: visible;
+}
+.holo__back canvas,
+.holo__front canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.holo__front {
+  display: grid;
+  backface-visibility: hidden;
+  transform: translate3d(0, 0, 0.01px);
+}
+.holo__front > * {
+  grid-area: 1/1;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius);
+  backface-visibility: hidden;
+}
+
+/* shine & glare share these basics */
+.holo__shine {
+  position: relative;
+  transform: translateZ(1px);
+  opacity: var(--o);
+  mix-blend-mode: color-dodge;
+  -webkit-mask-image: var(--mask);
+  mask-image: var(--mask);
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  will-change: background-position, filter, opacity;
+}
+.holo__shine::before,
+.holo__shine::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius);
+}
+.holo__shine::before {
+  transform: translateZ(1.2px);
+}
+.holo__shine::after {
+  transform: translateZ(1.3px);
+}
+.holo__glare {
+  transform: translateZ(1.4px);
+  opacity: var(--o);
+  mix-blend-mode: overlay;
+  background: radial-gradient(
+    farthest-corner circle at var(--px) var(--py),
+    hsl(0 0% 100% / 0.78) 8%,
+    hsl(0 0% 100% / 0.5) 24%,
+    hsl(0 0% 0% / 0.45) 92%
+  );
+}
+
+/* colour stops shared by holo layers */
+.holo {
+  --c1: hsl(350 100% 72%);
+  --c2: hsl(48 100% 68%);
+  --c3: hsl(100 90% 68%);
+  --c4: hsl(178 100% 72%);
+  --c5: hsl(222 100% 74%);
+  --c6: hsl(282 100% 74%);
+}
+
+/* ---------- AR: soft metallic iridescence (gallery style) ---------- */
+.holo[data-r='AR'] {
+  --edge: #8fb2ff;
+  --glow: #5f86ff;
+}
+.holo[data-r='AR'] .holo__shine {
+  background-image: linear-gradient(
+    118deg,
+    var(--c1),
+    var(--c2),
+    var(--c3),
+    var(--c4),
+    var(--c5),
+    var(--c6),
+    var(--c1),
+    var(--c2),
+    var(--c3),
+    var(--c4),
+    var(--c5),
+    var(--c6),
+    var(--c1)
+  );
+  background-size: 360% 360%;
+  background-position: calc((50% - var(--bx)) * 3 + 50%) calc((50% - var(--by)) * 3 + 50%);
+  filter: brightness(calc(0.42 + var(--pc) * 0.3)) contrast(1.35) saturate(0.9);
+}
+.holo[data-r='AR'] .holo__shine::after {
+  background: radial-gradient(
+    farthest-corner circle at var(--px) var(--py),
+    hsl(0 0% 100% / 0.9) 0%,
+    hsl(0 0% 100% / 0.12) 28%,
+    hsl(0 0% 0%) 85%
+  );
+  mix-blend-mode: hard-light;
+  opacity: 0.55;
+}
+
+/* ---------- SR: etched metal with angle-dependent texture (full-art style) ---------- */
+.holo[data-r='SR'] {
+  --edge: #f2f5fb;
+  --glow: #b8c4dc;
+}
+.holo[data-r='SR'] .holo__shine,
+.holo[data-r='SR'] .holo__shine::after {
+  background-image:
+    var(--etch),
+    repeating-linear-gradient(
+      0deg,
+      var(--c1) 5%,
+      var(--c2) 10%,
+      var(--c3) 15%,
+      var(--c4) 20%,
+      var(--c5) 25%,
+      var(--c6) 30%,
+      var(--c1) 35%
+    ),
+    repeating-linear-gradient(
+      132deg,
+      #0d1430 0%,
+      hsl(195 14% 62%) 3.6%,
+      hsl(190 30% 70%) 4.4%,
+      hsl(195 14% 62%) 5.2%,
+      #0d1430 10%,
+      #0d1430 12%
+    ),
+    radial-gradient(
+      farthest-corner circle at var(--px) var(--py),
+      hsl(0 0% 0% / 0.1) 12%,
+      hsl(0 0% 0% / 0.16) 22%,
+      hsl(0 0% 0% / 0.28) 120%
+    );
+  background-blend-mode: soft-light, hue, hard-light;
+  background-size:
+    var(--etch-size),
+    200% 700%,
+    300% 100%,
+    200% 100%;
+}
+.holo[data-r='SR'] .holo__shine {
+  background-position:
+    center,
+    0% var(--by),
+    calc(var(--bx) + var(--by) * 0.2) var(--by),
+    var(--bx) var(--by);
+  filter: brightness(calc(0.42 + var(--pc) * 0.42)) contrast(1.45) saturate(2.1);
+}
+.holo[data-r='SR'] .holo__shine::after {
+  background-position:
+    center,
+    0% var(--by),
+    calc((var(--bx) + var(--by) * 0.2) * -1) calc(var(--by) * -1),
+    var(--bx) var(--by);
+  background-size:
+    var(--etch-size),
+    200% 420%,
+    196% 100%,
+    200% 100%;
+  filter: brightness(calc(0.78 + var(--pc) * 0.4)) contrast(1.55) saturate(1.2);
+  mix-blend-mode: exclusion;
+}
+.holo[data-r='SR'] .holo__shine::before {
+  background: radial-gradient(
+    farthest-corner circle at var(--px) var(--py),
+    #fff 0%,
+    hsl(0 0% 0% / 0) 42%
+  );
+  mix-blend-mode: overlay;
+  opacity: 0.7;
+  z-index: 1;
+}
+
+/* ---------- SAR: rainbow + glitter (secret-rainbow style) ---------- */
+.holo[data-r='SAR'] {
+  --edge: #fff1c2;
+  --glow: #ff9be3;
+  --r1: hsl(352 58% 40%);
+  --r2: hsl(38 56% 42%);
+  --r3: hsl(92 58% 37%);
+  --r4: hsl(178 58% 37%);
+  --r5: hsl(206 58% 41%);
+  --r6: hsl(250 52% 42%);
+  --r7: hsl(296 52% 36%);
+}
+.holo[data-r='SAR'] .holo__shine {
+  background-image:
+    linear-gradient(-45deg, var(--r1), var(--r5)), var(--glitter),
+    linear-gradient(
+      -28deg,
+      var(--r1),
+      var(--r2),
+      var(--r3),
+      var(--r4),
+      var(--r5),
+      var(--r6),
+      var(--r7),
+      var(--r1),
+      var(--r2),
+      var(--r3),
+      var(--r4),
+      var(--r5),
+      var(--r6),
+      var(--r7),
+      var(--r1),
+      var(--r2),
+      var(--r3),
+      var(--r4),
+      var(--r5),
+      var(--r6),
+      var(--r7),
+      var(--r1)
+    );
+  background-blend-mode: luminosity, soft-light;
+  background-size:
+    200% 200%,
+    var(--glitter-size) var(--glitter-size),
+    400% 400%;
+  background-position:
+    calc(25% + 50% * var(--pl)) calc(25% + 50% * var(--pt)),
+    center,
+    calc(25% + var(--px) / 2) calc(25% + var(--py) / 2);
+  filter: brightness(calc(0.6 + var(--pc) * 0.28)) contrast(2.1) saturate(0.8);
+}
+.holo[data-r='SAR'] .holo__shine::after {
+  background-image:
+    var(--glitter),
+    linear-gradient(
+      -62deg,
+      var(--r1),
+      var(--r2),
+      var(--r3),
+      var(--r4),
+      var(--r5),
+      var(--r6),
+      var(--r7),
+      var(--r1),
+      var(--r2),
+      var(--r3),
+      var(--r4),
+      var(--r5),
+      var(--r6),
+      var(--r7),
+      var(--r1),
+      var(--r2),
+      var(--r3),
+      var(--r4),
+      var(--r5),
+      var(--r6),
+      var(--r7),
+      var(--r1)
+    );
+  background-blend-mode: soft-light;
+  background-size:
+    var(--glitter-size) var(--glitter-size),
+    400% 400%;
+  background-position:
+    center,
+    var(--px) var(--py);
+  filter: brightness(calc(0.56 + var(--pc) * 0.32)) contrast(2) saturate(1.05);
+  mix-blend-mode: color-dodge;
+}
+.holo[data-r='SAR'] .holo__shine::before {
+  background-image: var(--glitter);
+  background-size: var(--glitter-size) var(--glitter-size);
+  background-position: calc(50% - 4px * var(--pl) + 2px) calc(50% - 4px * var(--pt) + 2px);
+  filter: brightness(calc(0.6 + var(--pc) * 0.6)) contrast(1.6);
+  mix-blend-mode: overlay;
+}
+.holo[data-r='SAR'] .holo__glare {
+  background: radial-gradient(
+    farthest-corner circle at var(--px) var(--py),
+    hsl(0 0% 82%),
+    hsl(190 12% 86% / 0.25) 30%,
+    hsl(200 8% 24%) 120%
+  );
+  filter: brightness(0.9) contrast(1.7);
+  opacity: calc(var(--o) * var(--pc) * 0.9);
+  mix-blend-mode: hard-light;
+}
+
+.holo-backdrop {
+  position: fixed;
+  inset: 0;
+  background: #05070fcc;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s ease;
+  z-index: 50;
+}
+.holo-backdrop.on {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .holo__move,
+  .holo__tilt {
+    transition: none;
+  }
+}

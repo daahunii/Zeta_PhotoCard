@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <title>가짜 제타 대화방 (개발용)</title>
+    <style>
+      body {
+        margin: 0;
+        background: #16171d;
+        color: #e9e9ef;
+        font:
+          15px/1.6 system-ui,
+          sans-serif;
+      }
+      #list {
+        max-width: 560px;
+        margin: 0 auto;
+        padding: 20px 16px 120px;
+        display: grid;
+        gap: 14px;
+      }
+      [id^='message-MESSAGE-'] {
+        display: flex;
+        gap: 10px;
+        align-items: flex-start;
+        padding: 6px;
+      }
+      [id^='message-MESSAGE-'] button {
+        flex: none;
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        border: 0;
+        padding: 0;
+        background: linear-gradient(135deg, #3b4a7a, #8a6bd1);
+        overflow: hidden;
+      }
+      [id^='message-MESSAGE-'] button img {
+        opacity: 0;
+        width: 40px;
+        height: 40px;
+      }
+      .who {
+        font-size: 12px;
+        color: #9a9cb0;
+      }
+      .chat {
+        background: #24263a;
+        border-radius: 14px;
+        padding: 10px 14px;
+        white-space: pre-wrap;
+      }
+      .me {
+        justify-content: flex-end;
+      }
+      .me .chat {
+        background: #4b3c8a;
+      }
+      .narration .chat {
+        background: transparent;
+        color: #b5b7c8;
+        font-style: italic;
+        padding: 0 8px;
+      }
+      .input {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        padding: 14px;
+        background: #1d1e27;
+        border-top: 1px solid #2c2e3c;
+      }
+      .input input {
+        width: 100%;
+        max-width: 560px;
+        display: block;
+        margin: auto;
+        padding: 12px;
+        border-radius: 10px;
+        border: 1px solid #3a3c4e;
+        background: #14151b;
+        color: inherit;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="list"></div>
+    <div class="input"><input placeholder="메시지 입력 (개발용 화면이라 전송되지 않습니다)" /></div>
+    <script>
+      const haru = 'https://image.zeta-ai.io/profile-image/plot-demo/char-haru/avatar.png';
+      const lines = [
+        [
+          'narration',
+          '',
+          '늦은 오후, 학교 앞 서점. 갑자기 쏟아진 비에 처마 밑으로 사람들이 몰려든다.',
+        ],
+        ['char', '하 륜', '…또 우산 안 챙겼지. 일기예보 좀 보라니까.'],
+        ['me', '나', '아침엔 맑았단 말이야. 너는 어떻게 챙겼어?'],
+        ['char', '하 륜', '네가 안 챙길 거 알아서. 자, 같이 쓰자. 비 그칠 때까지 여기 있을게.'],
+        ['narration', '', '륜이 우산을 펼치며 반쯤 젖은 어깨를 슬쩍 내 쪽으로 기울인다.'],
+        ['me', '나', '너 어깨 다 젖잖아.'],
+        ['char', '하 륜', '괜찮아. 감기는 네가 걸리면 더 귀찮거든.'],
+        ['me', '나', '고마워, 륜아.'],
+        ['char', '하 륜', '…고맙긴. 대신 다음엔 꼭 챙겨. 약속.'],
+        ['narration', '', '빗소리 사이로 서점 종소리가 작게 울린다.'],
+      ];
+      document.getElementById('list').innerHTML = lines
+        .map(([kind, who, text], i) => {
+          const id = 'message-MESSAGE-demo-' + (i + 1);
+          if (kind === 'char')
+            return `<div id="${id}"><button><img alt="${who}" src="${haru}?w=64"></button><div><div class="who">${who}</div><div class="chat">${text}</div></div></div>`;
+          return `<div id="${id}" class="${kind === 'me' ? 'me' : 'narration'}"><div class="chat">${text}</div></div>`;
+        })
+        .join('');
+    </script>
+  </body>
+</html>

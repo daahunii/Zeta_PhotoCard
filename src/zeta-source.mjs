@@ -1,21 +1,212 @@
-export function profileIdentity(url){try{const u=new URL(url);const p=u.pathname.split('/').filter(Boolean);if(u.origin!=='https://image.zeta-ai.io'||p[0]!=='profile-image'||p.length<4)return '';return p.slice(0,3).join('/');}catch{return '';}}
-export function profileCandidates(image){if(!image)return [];const primary=image.currentSrc||image.src;const key=profileIdentity(primary);if(!key)return [];const candidates=[{url:primary,width:image.naturalWidth||0}];for(const item of (image.getAttribute('srcset')||'').split(',')){const [url,descriptor]=item.trim().split(/\s+/);if(profileIdentity(url)===key)candidates.push({url,width:parseFloat(descriptor)||0});}if(image.src&&profileIdentity(image.src)===key)candidates.push({url:image.src,width:image.width||0});return [...new Set(candidates.sort((a,b)=>b.width-a.width).map(c=>c.url))];}
-export function extractSelection(doc,selection){
- if(!selection||selection.isCollapsed||!selection.rangeCount)return null;
- const quote=selection.toString().trim();if(!quote||quote.length>2000)return null;
- const element=node=>node?.nodeType===1?node:node?.parentElement;
- const range=selection.getRangeAt(0),start=element(range.startContainer)?.closest('[id^="message-MESSAGE-"]'),end=element(range.endContainer)?.closest('[id^="message-MESSAGE-"]');
- if(!start||start!==end||!element(range.startContainer)?.closest('.chat')||!element(range.endContainer)?.closest('.chat'))return null;
- const image=start.querySelector('img'),imageCandidates=profileCandidates(image),messages=[...doc.querySelectorAll('[id^="message-MESSAGE-"]')],index=messages.indexOf(start);
- const context=messages.slice(Math.max(0,index-3),index+2).map(node=>({speaker:node.querySelector('img')?.alt||'Unknown',text:node.querySelector('.chat')?.textContent?.trim().slice(0,1500)||''})).filter(c=>c.text);
- return {quote,context,characterName:imageCandidates.length?(image.alt||''): '',imageUrl:imageCandidates[0]||'',imageCandidates,characterKey:profileIdentity(imageCandidates[0]),messageId:start.id,source:'zeta-chat',sourceError:imageCandidates.length?'':'선택한 메시지에서 캐릭터 프로필을 확인하지 못했습니다. 캐릭터가 말한 대사를 선택해 주세요.'};
+import { idsInRange } from './capture/range.mjs';
+const BASE = 'https://frame.pingpong.ai/';
+
+/**
+ * Absolute URL for an image source. Unwraps image-proxy URLs such as
+ * `/_next/image?url=<encoded original>` to the original address.
+ */
+function normalizeImageUrl(raw) {
+  if (!raw || typeof raw !== 'string' || raw.startsWith('data:')) return '';
+  try {
+    const u = new URL(raw, BASE);
+    const inner = u.searchParams.get('url');
+    if (inner && /^https?:/i.test(inner)) return new URL(inner).href;
+    return u.href;
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * Identity of a Zeta profile image: its folder path without the file name.
+ *   current: profile-image/<id>/<file>             → profile-image/<id>
+ *   older:   profile-image/<plot>/<character>/<file> → profile-image/<plot>/<character>
+ * Different sizes of the same avatar (?w=32, ?w=1080) share one identity.
+ */
+export function profileIdentity(url) {
+  try {
+    const u = new URL(normalizeImageUrl(url) || url);
+    const p = u.pathname.split('/').filter(Boolean);
+    if (u.origin !== 'https://image.zeta-ai.io' || p[0] !== 'profile-image' || p.length < 3)
+      return '';
+    return p.slice(0, -1).join('/');
+  } catch {
+    return '';
+  }
+}
+
+/** Every address an <img> may point at: current/src, srcset, and lazy-loading data attributes. */
+function imageSources(image) {
+  const out = [];
+  const add = (raw, width = 0) => {
+    const url = normalizeImageUrl(raw);
+    if (url) out.push({ url, width });
+  };
+  add(image.currentSrc, image.naturalWidth || 0);
+  add(image.getAttribute('src'), image.naturalWidth || 0);
+  for (const attr of ['srcset', 'data-srcset']) {
+    for (const item of (image.getAttribute(attr) || '').split(',')) {
+      const [url, descriptor] = item.trim().split(/\s+/);
+      add(url, parseFloat(descriptor) || 0);
+    }
+  }
+  add(image.getAttribute('data-src'));
+  return out;
+}
+
+/** Profile image URLs of one character found on an <img>, largest first. */
+export function profileCandidates(image) {
+  if (!image) return [];
+  const sources = imageSources(image);
+  const key = sources.map((s) => profileIdentity(s.url)).find(Boolean);
+  if (!key) return [];
+  return [
+    ...new Set(
+      sources
+        .filter((s) => profileIdentity(s.url) === key)
+        .sort((a, b) => b.width - a.width)
+        .map((s) => s.url),
+    ),
+  ];
+}
+
+/** The speaker's avatar inside a message: the first <img> that points at a profile image. */
+export function avatarOf(node) {
+  for (const image of node.querySelectorAll('img')) {
+    const candidates = profileCandidates(image);
+    if (candidates.length) return { image, candidates };
+  }
+  return { image: node.querySelector('img'), candidates: [] };
+}
+
+const MESSAGE = '[id^="message-"]';
+const MAX_TEXT = 1500;
+
+/**
+ * Chat message nodes in order. Zeta ids look like `message-MESSAGE-…`; the newest
+ * message can use another prefix, so any `message-…` element that holds a `.chat`
+ * bubble counts (outermost one only).
+ */
+export function messageNodes(doc) {
+  return [...doc.querySelectorAll(MESSAGE)].filter(
+    (node) => node.querySelector('.chat') && !node.parentElement?.closest(MESSAGE),
+  );
+}
+
+/** The message node that contains `el`, if any. */
+export function messageNodeOf(el) {
+  let node = el?.closest?.(MESSAGE);
+  while (node && !node.querySelector('.chat')) node = node.parentElement?.closest(MESSAGE);
+  while (node?.parentElement?.closest(MESSAGE)?.querySelector('.chat'))
+    node = node.parentElement.closest(MESSAGE);
+  return node || null;
+}
+
+/**
+ * Every loaded chat message in order. Character lines carry the speaker's
+ * profile identity; user lines and narration have none.
+ */
+export function listMessages(doc) {
+  return messageNodes(doc).map((node) => {
+    const { image, candidates } = avatarOf(node);
+    const characterKey = profileIdentity(candidates[0]);
+    return {
+      id: node.id,
+      speaker: image?.alt || (characterKey ? '' : 'Unknown'),
+      characterKey,
+      imageUrl: candidates[0] || '',
+      imageCandidates: candidates,
+      text: (node.querySelector('.chat')?.textContent || '').trim().slice(0, MAX_TEXT),
+    };
+  });
+}
+
+const short = (v) =>
+  typeof v === 'string' ? (v.startsWith('data:') ? 'data:…' : v.slice(0, 200)) : '';
+const idPrefix = (id) =>
+  String(id || '')
+    .split('-')
+    .slice(0, 2)
+    .join('-');
+
+/** Structure of one message node (ids, images, buttons). Never includes message text. */
+export function describeNode(node) {
+  const safe = (fn) => {
+    try {
+      return fn();
+    } catch (e) {
+      return 'error: ' + String(e?.message || e).slice(0, 120);
+    }
+  };
+  return {
+    idPrefix: idPrefix(node.id),
+    tag: node.tagName,
+    hasProfileAvatar: safe(() => !!avatarOf(node).candidates.length),
+    chatBubbles: safe(() => node.querySelectorAll('.chat').length),
+    buttons: safe(() => node.querySelectorAll('button').length),
+    images: safe(() =>
+      [...node.querySelectorAll('img')].slice(0, 4).map((img) => ({
+        alt: (img.getAttribute('alt') || '').slice(0, 40),
+        src: short(img.getAttribute('src')),
+        currentSrc: short(img.currentSrc),
+        srcset: short(img.getAttribute('srcset')),
+        dataSrc: short(img.getAttribute('data-src')),
+        size: `${img.naturalWidth || 0}x${img.naturalHeight || 0}`,
+      })),
+    ),
+    pictureSources: safe(() =>
+      [...node.querySelectorAll('picture source')]
+        .slice(0, 2)
+        .map((s) => short(s.getAttribute('srcset'))),
+    ),
+    backgroundImages: safe(() =>
+      [...node.querySelectorAll('[style*="background"]')]
+        .slice(0, 2)
+        .map((el) => short(el.getAttribute('style'))),
+    ),
+  };
+}
+
+/** Structure-only summary of the chat page for troubleshooting. Never includes message text. */
+export function describeChat(doc) {
+  const nodes = messageNodes(doc);
+  return {
+    messages: nodes.length,
+    idPrefixes: [...new Set([...doc.querySelectorAll(MESSAGE)].map((n) => idPrefix(n.id)))],
+    samples: nodes.slice(-4).map(describeNode),
+    otherMessageLike: nodes.length
+      ? 0
+      : doc.querySelectorAll('[class*="message"], [class*="chat"]').length,
+  };
+}
+
+/** Lines inside a selected range, looked up by message ID so re-rendering doesn't break it. */
+export function linesInRange(doc, range) {
+  const lines = listMessages(doc);
+  const ids = idsInRange(
+    lines.map((l) => l.id),
+    range,
+  );
+  return lines.filter((l) => ids.includes(l.id));
 }
 
 // Only use a loaded image from the actual character viewer, never a guessed URL.
 export function popupProfile(doc, characterKey) {
- const images=[...doc.querySelectorAll('[aria-label="Character images"] img')];
- const image=images.filter(img=>profileIdentity(img.currentSrc||img.src)===characterKey && img.naturalWidth>=256 && img.naturalHeight>=256)
- .sort((a,b)=>b.naturalWidth*b.naturalHeight-a.naturalWidth*a.naturalHeight)[0];
- if(!image)return null;
- return {imageUrl:image.currentSrc||image.src,imageCandidates:profileCandidates(image),profileReady:true};
+  const images = [...doc.querySelectorAll('[aria-label="Character images"] img')];
+  const image = images
+    .filter(
+      (img) =>
+        profileIdentity(img.currentSrc || img.src) === characterKey &&
+        img.naturalWidth >= 256 &&
+        img.naturalHeight >= 256,
+    )
+    .sort((a, b) => b.naturalWidth * b.naturalHeight - a.naturalWidth * a.naturalHeight)[0];
+  if (!image) return null;
+  return {
+    imageUrl: image.currentSrc || image.src,
+    imageCandidates: profileCandidates(image),
+    profileReady: true,
+  };
 }
+
+export { createSelectionMode } from './capture/selection-mode.mjs';

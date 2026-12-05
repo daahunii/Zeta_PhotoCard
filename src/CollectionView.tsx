@@ -1,22 +1,203 @@
-import React,{useEffect,useRef,useState} from 'react';
-import {PhotoCard} from './PhotoCard';
-import {issueCard,listCards,revealCard,deleteCard,type StoredCard} from './collection.mjs';
-const changed=()=>window.dispatchEvent(new Event('collection-changed'));
-const foilNames={matte:'매트',silver:'실버 포일',holo:'홀로그램'};
-function useBlobUrl(blob:Blob){const [url,setUrl]=useState('');useEffect(()=>{const u=URL.createObjectURL(blob);setUrl(u);return()=>URL.revokeObjectURL(u);},[blob]);return url;}
-export function CollectedCard({card,onUpdate}:{card:StoredCard;onUpdate:(card:StoredCard)=>void}){
- const url=useBlobUrl(card.imageBlob),[opening,setOpening]=useState(false),[error,setError]=useState('');
- async function open(){if(opening)return;setOpening(true);try{const value=await revealCard(card.id);onUpdate(value);changed();}catch{setError('개봉 정보를 저장하지 못했습니다. 다시 시도해 주세요.');}finally{setOpening(false);}}
- return <section className="collected">{!card.opened?<div className="pack"><span className="eyebrow">A MOMENT, SEALED FOR YOU</span><div className="pack-emblem">✦</div><h2>{card.characterName}</h2><p>우리 이야기의 한 장</p><small>No.{String(card.serial).padStart(3,'0')} · 저장 완료</small><button className="primary" disabled={opening} onClick={()=>void open()}>{opening?'개봉 중…':'카드팩 열기'}</button><small>외형만 랜덤 · 매트 60% / 실버 30% / 홀로 10%</small></div>:url&&<div className="revealed"><span className="foil-label">{foilNames[card.foil]}</span><PhotoCard imageUrl={url} characterName={card.characterName} quote={card.quote} initialTitle={card.title} serial={`No.${String(card.serial).padStart(3,'0')}`} foil={card.foil} fixedDate={card.date} readOnly/></div>}{error&&<p role="alert">{error}</p>}</section>;
+import React, { useEffect, useMemo, useState } from 'react';
+import { HoloCard } from './HoloCard';
+import { deleteCard, listCards, rarityOf, revealCard, type StoredCard } from './collection.mjs';
+
+const RARITY_NAMES = {
+  AR: 'AR · 일상 장면',
+  SR: 'SR · 인물 중심',
+  SAR: 'SAR · 특별한 순간',
+} as const;
+
+/** Lets every mounted view refresh after a write. */
+const notifyChanged = () => window.dispatchEvent(new Event('collection-changed'));
+const serialLabel = (serial: number) => `No.${String(serial).padStart(3, '0')}`;
+
+/**
+ * Object URL for a card image. Keyed by card ID: re-reading a card from IndexedDB
+ * (e.g. after opening the pack) yields a new Blob object with the same content,
+ * and revoking the URL then would break an image that is still loading.
+ */
+function useBlobUrl(blob: Blob, cardId: string) {
+  const [url, setUrl] = useState('');
+  useEffect(() => {
+    const objectUrl = URL.createObjectURL(blob);
+    setUrl(objectUrl);
+    return () => URL.revokeObjectURL(objectUrl);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cardId]);
+  return url;
 }
-export function IssueStudio({imageUrl,characterName,quote,referenceKey}:{imageUrl:string;characterName:string;quote:string;referenceKey:string}){
- const id=useRef(crypto.randomUUID()),inFlight=useRef(false),[card,setCard]=useState<StoredCard|null>(null),[pending,setPending]=useState(false),[error,setError]=useState('');
- async function issue(title:string,date:string){if(inFlight.current||card)return;inFlight.current=true;setPending(true);setError('');try{const response=await fetch(imageUrl);if(!response.ok)throw Error();const imageBlob=await response.blob();const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(referenceKey));const characterKey=Array.from(new Uint8Array(digest)).map(v=>v.toString(16).padStart(2,'0')).join('');const saved=await issueCard({id:id.current,characterKey,characterName,title,quote,date,imageBlob});setCard(saved);changed();}catch{setError('카드를 저장하지 못했습니다. 저장 공간을 확인한 후 다시 시도해 주세요.');}finally{inFlight.current=false;setPending(false);}}
- return card?<CollectedCard card={card} onUpdate={setCard}/>:<><PhotoCard imageUrl={imageUrl} characterName={characterName} quote={quote} onIssue={(title,date)=>void issue(title,date)} issuing={pending}/><small>발행할 때 개인 수집번호와 포일이 정해집니다. 재열기 시 다시 뽑지 않습니다.</small>{error&&<p role="alert">{error}</p>}</>;
+
+/** A stored card: sealed pack until opened, then the holographic card. */
+export function CollectedCard({
+  card,
+  onUpdate,
+}: {
+  card: StoredCard;
+  onUpdate: (card: StoredCard) => void;
+}) {
+  const url = useBlobUrl(card.imageBlob, card.id);
+  const [opening, setOpening] = useState(false);
+  const [justOpened, setJustOpened] = useState(false);
+  const [error, setError] = useState('');
+  const rarity = rarityOf(card);
+  const data = useMemo(
+    () =>
+      url
+        ? {
+            imageUrl: url,
+            title: card.title,
+            characterName: card.characterName,
+            quote: card.quote,
+            date: card.date,
+            serial: serialLabel(card.serial),
+            rarity,
+            seed: card.seed,
+          }
+        : null,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [url, card.id, rarity],
+  );
+
+  async function open() {
+    if (opening) return;
+    setOpening(true);
+    try {
+      onUpdate(await revealCard(card.id));
+      setJustOpened(true);
+      notifyChanged();
+    } catch {
+      setError('개봉 정보를 저장하지 못했습니다. 다시 시도해 주세요.');
+    } finally {
+      setOpening(false);
+    }
+  }
+
+  if (!card.opened) {
+    return (
+      <section className="collected">
+        <div className="pack">
+          <span className="eyebrow">A MOMENT, SEALED FOR YOU</span>
+          <div className="pack-emblem">✦</div>
+          <h2>{card.characterName}</h2>
+          <p>우리 이야기의 한 장</p>
+          <small>{serialLabel(card.serial)} · 바인더에 저장됨</small>
+          <button className="primary" disabled={opening} onClick={() => void open()}>
+            {opening ? '개봉 중…' : '카드팩 열기'}
+          </button>
+          <small>등급은 열어야 공개됩니다 · AR 60% / SR 30% / SAR 10%</small>
+        </div>
+        {error && <p role="alert">{error}</p>}
+      </section>
+    );
+  }
+
+  return (
+    <section className="collected">
+      <span className={`rarity-label r-${rarity}`}>{RARITY_NAMES[rarity]}</span>
+      {data && <HoloCard card={data} showcase={justOpened} />}
+      {error && <p role="alert">{error}</p>}
+    </section>
+  );
 }
-function Thumb({card,onClick}:{card:StoredCard;onClick:()=>void}){const url=useBlobUrl(card.imageBlob);return <button className={`binder-thumb ${card.foil}`} onClick={onClick}>{card.opened?<img src={url} alt={card.title} loading="lazy"/>:<div className="sealed-thumb">✦</div>}<strong>{card.title}</strong><small>{card.characterName} · No.{String(card.serial).padStart(3,'0')}</small><small>{card.opened?foilNames[card.foil]:'미개봉'}</small></button>;}
-export function Binder(){const [cards,setCards]=useState<StoredCard[]>([]),[selected,setSelected]=useState<StoredCard|null>(null),[filter,setFilter]=useState(''),[error,setError]=useState(''),[confirmDelete,setConfirmDelete]=useState(false);
- useEffect(()=>{let active=true;const refresh=()=>{void listCards().then(data=>{if(active)setCards(data);}).catch(()=>{if(active)setError('바인더를 읽지 못했습니다.');});};refresh();window.addEventListener('collection-changed',refresh);return()=>{active=false;window.removeEventListener('collection-changed',refresh);};},[]);
- async function remove(){if(!selected)return;try{await deleteCard(selected.id);setSelected(null);setConfirmDelete(false);changed();}catch{setError('카드를 삭제하지 못했습니다.');}}
- return <details className="binder"><summary>내 바인더 · {cards.length}장</summary><small>이 브라우저에 저장됩니다. 확장 프로그램 삭제 시 사라질 수 있습니다.</small><label>캐릭터·제목 검색<input value={filter} onChange={e=>setFilter(e.target.value)}/></label>{cards.length===0&&<p>아직 모은 카드가 없습니다.</p>}<div className="binder-grid">{cards.filter(c=>(c.characterName+' '+c.title).toLowerCase().includes(filter.toLowerCase())).map(c=><Thumb key={c.id} card={c} onClick={()=>{setSelected(c);setConfirmDelete(false);}}/>)}</div>{selected&&<><button onClick={()=>setSelected(null)}>선택 닫기</button><CollectedCard key={selected.id} card={selected} onUpdate={setSelected}/>{confirmDelete?<div><p>이 카드를 바인더에서 삭제할까요? 삭제한 번호는 재사용하지 않습니다.</p><button onClick={()=>void remove()}>삭제 확인</button><button onClick={()=>setConfirmDelete(false)}>취소</button></div>:<button onClick={()=>setConfirmDelete(true)}>카드 삭제</button>}</>}{error&&<p role="alert">{error}</p>}</details>;
+
+function Thumb({ card, onClick }: { card: StoredCard; onClick: () => void }) {
+  const url = useBlobUrl(card.imageBlob, card.id);
+  const rarity = rarityOf(card);
+  return (
+    <button className={`binder-thumb r-${card.opened ? rarity : 'sealed'}`} onClick={onClick}>
+      {card.opened ? (
+        <img src={url} alt={card.title} loading="lazy" />
+      ) : (
+        <div className="sealed-thumb">✦</div>
+      )}
+      <strong>{card.title}</strong>
+      <small>
+        {card.characterName} · {serialLabel(card.serial)}
+      </small>
+      <small>{card.opened ? rarity : '미개봉'}</small>
+    </button>
+  );
+}
+
+/** Personal binder: search, view and delete collected cards. */
+export function Binder() {
+  const [cards, setCards] = useState<StoredCard[]>([]);
+  const [selected, setSelected] = useState<StoredCard | null>(null);
+  const [filter, setFilter] = useState('');
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    const refresh = () => {
+      listCards()
+        .then((data) => active && setCards(data))
+        .catch(() => active && setError('바인더를 읽지 못했습니다.'));
+    };
+    refresh();
+    window.addEventListener('collection-changed', refresh);
+    return () => {
+      active = false;
+      window.removeEventListener('collection-changed', refresh);
+    };
+  }, []);
+
+  async function remove() {
+    if (!selected) return;
+    try {
+      await deleteCard(selected.id);
+      setSelected(null);
+      setConfirmDelete(false);
+      notifyChanged();
+    } catch {
+      setError('카드를 삭제하지 못했습니다.');
+    }
+  }
+
+  const query = filter.trim().toLowerCase();
+  const visible = cards.filter((c) =>
+    `${c.characterName} ${c.title}`.toLowerCase().includes(query),
+  );
+
+  return (
+    <details className="binder">
+      <summary>내 바인더 · {cards.length}장</summary>
+      <small>이 브라우저에 저장됩니다. 확장 프로그램을 삭제하면 사라질 수 있습니다.</small>
+      <label>
+        캐릭터·제목 검색
+        <input value={filter} onChange={(e) => setFilter(e.target.value)} />
+      </label>
+      {cards.length === 0 && <p>아직 모은 카드가 없습니다.</p>}
+      {cards.length > 0 && visible.length === 0 && <p>검색 결과가 없습니다.</p>}
+      <div className="binder-grid">
+        {visible.map((card) => (
+          <Thumb
+            key={card.id}
+            card={card}
+            onClick={() => {
+              setSelected(card);
+              setConfirmDelete(false);
+            }}
+          />
+        ))}
+      </div>
+      {selected && (
+        <>
+          <button onClick={() => setSelected(null)}>선택 닫기</button>
+          <CollectedCard key={selected.id} card={selected} onUpdate={setSelected} />
+          {confirmDelete ? (
+            <div>
+              <p>이 카드를 바인더에서 삭제할까요? 삭제한 번호는 다시 쓰지 않습니다.</p>
+              <button onClick={() => void remove()}>삭제 확인</button>
+              <button onClick={() => setConfirmDelete(false)}>취소</button>
+            </div>
+          ) : (
+            <button onClick={() => setConfirmDelete(true)}>카드 삭제</button>
+          )}
+        </>
+      )}
+      {error && <p role="alert">{error}</p>}
+    </details>
+  );
 }
