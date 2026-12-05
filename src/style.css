@@ -521,3 +521,108 @@ button:disabled {
   text-decoration: underline;
   font-size: 12px;
 }
+
+/* Card actions stay in normal flow below the unscaled card footprint. */
+.card-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 20px;
+  position: relative;
+  z-index: 3;
+}
+.card-actions button {
+  margin: 0;
+  min-height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 10px;
+}
+.card-actions .card-flip {
+  width: 44px;
+  padding: 0;
+  background: transparent;
+}
+.card-actions .card-save {
+  padding: 0 20px;
+  background: #e5e7ed;
+  color: #191c25;
+  border-color: #e5e7ed;
+  font-weight: 600;
+}
+.card-actions button:focus-visible {
+  outline: 2px solid #b5c4ff;
+  outline-offset: 3px;
+}
+.selection-panel {
+  background: transparent;
+  border: 0;
+  border-top: 1px solid #30333e;
+  border-radius: 0;
+  padding: 20px 0 0;
+}
+.selection-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.selection-heading h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+.selection-heading h2 span {
+  color: #a5a9b7;
+  margin-left: 6px;
+  font-weight: 400;
+}
+.selection-character {
+  font-size: 12px;
+  color: #a5a9b7;
+}
+.selection-panel .preview-line {
+  margin: 0;
+  padding: 14px 0;
+  border: 0;
+  border-bottom: 1px solid #282c37;
+  border-radius: 0;
+  background: none;
+  color: #d7d9e1;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.75;
+}
+.selection-panel .preview-line small {
+  display: flex;
+  gap: 12px;
+  color: #b6bac7;
+  font-size: 11px;
+  margin-bottom: 6px;
+}
+.selection-panel .preview-line small span {
+  color: #777e90;
+  min-width: 34px;
+}
+.selection-panel .button-row {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+  margin-top: 20px;
+}
+.selection-panel .button-row button {
+  margin: 0;
+}
+.selection-panel .button-row .primary {
+  background: #e5e7ed;
+  color: #191c25;
+  border-color: #e5e7ed;
+}
+.selection-panel .notice-cost {
+  margin-top: 14px;
+  font-size: 11px;
+  line-height: 1.65;
+}

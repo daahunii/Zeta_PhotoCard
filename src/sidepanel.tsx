@@ -72,8 +72,7 @@ function App() {
   return (
     <main>
       <header>
-        <span className="eyebrow">ZETA PHOTOCARD</span>
-        <h1>우리의 한 장면</h1>
+        <h1>Zeta PhotoCard</h1>
         <p>기억하고 싶은 대화를 골라 카드로 남겨요.</p>
       </header>
       <Binder />
@@ -90,11 +89,13 @@ function App() {
       )}
 
       {status === 'selecting' && (
-        <section className="capture-panel" aria-live="polite">
-          <h2>
-            메시지 {lines.length}개 선택
-            {character && <small> · 그릴 캐릭터: {character.name}</small>}
-          </h2>
+        <section className="capture-panel selection-panel" aria-live="polite">
+          <div className="selection-heading">
+            <h2>
+              선택한 대화 <span>{lines.length}</span>
+            </h2>
+            {character && <span className="selection-character">{character.name}</span>}
+          </div>
           {capture?.limited && (
             <p className="warning">
               {capture.limitReason === 'chars'
@@ -105,7 +106,8 @@ function App() {
           {preview.map((line, i) => (
             <blockquote key={line.id} className="preview-line">
               <small>
-                {i === 0 ? '처음' : '끝'} · {line.speaker === 'Unknown' ? '상황' : line.speaker}
+                <span>{i === 0 ? '시작' : '마지막'}</span>
+                {line.speaker === 'Unknown' ? '상황' : line.speaker}
               </small>
               {line.text.length > 70 ? line.text.slice(0, 70) + '…' : line.text}
             </blockquote>

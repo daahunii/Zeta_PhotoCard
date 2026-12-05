@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { SealedPack } from './SealedPack';
 import { HoloCard } from './HoloCard';
 import { deleteCard, listCards, rarityOf, revealCard, type StoredCard } from './collection.mjs';
 
@@ -76,17 +77,12 @@ export function CollectedCard({
   if (!card.opened) {
     return (
       <section className="collected">
-        <div className="pack">
-          <span className="eyebrow">A MOMENT, SEALED FOR YOU</span>
-          <div className="pack-emblem">✦</div>
-          <h2>{card.characterName}</h2>
-          <p>우리 이야기의 한 장</p>
-          <small>{serialLabel(card.serial)} · 바인더에 저장됨</small>
-          <button className="primary" disabled={opening} onClick={() => void open()}>
-            {opening ? '개봉 중…' : '카드팩 열기'}
-          </button>
-          <small>등급은 열어야 공개됩니다 · AR 60% / SR 30% / SAR 10%</small>
-        </div>
+        <SealedPack
+          characterName={card.characterName}
+          serial={serialLabel(card.serial)}
+          opening={opening}
+          onOpen={() => void open()}
+        />
         {error && <p role="alert">{error}</p>}
       </section>
     );

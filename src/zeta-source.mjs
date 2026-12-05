@@ -82,24 +82,54 @@ export function avatarOf(node) {
 const MESSAGE = '[id^="message-"]';
 const MAX_TEXT = 1500;
 
-/**
- * Chat message nodes in order. Zeta ids look like `message-MESSAGE-…`; the newest
- * message can use another prefix, so any `message-…` element that holds a `.chat`
- * bubble counts (outermost one only).
- */
-export function messageNodes(doc) {
-  return [...doc.querySelectorAll(MESSAGE)].filter(
-    (node) => node.querySelector('.chat') && !node.parentElement?.closest(MESSAGE),
-  );
+const LIVE_MESSAGE = '[data-zeta-card-live-message]';
+let liveSequence = 0;
+
+function hiddenMessage(node) {
+  for (let el = node; el; el = el.parentElement) {
+    if (el.hasAttribute('hidden') || el.getAttribute('aria-hidden') === 'true') return true;
+    const css = el.ownerDocument?.defaultView?.getComputedStyle?.(el);
+    if (css?.display === 'none' || css?.visibility === 'hidden') return true;
+  }
+  return false;
 }
 
-/** The message node that contains `el`, if any. */
+// The newest reply may live in a regeneration carousel without a message ID.
+// Resolve exactly one speech bubble, never the carousel containing alternatives.
+function bubbleMessage(bubble) {
+  if (hiddenMessage(bubble) || bubble.closest('textarea, [contenteditable="true"]')) return null;
+  let node = bubble;
+  let candidate = bubble;
+  while (node?.parentElement) {
+    if (node.matches(MESSAGE) || node.matches(LIVE_MESSAGE)) return node;
+    const parent = node.parentElement;
+    if (parent === bubble.ownerDocument.body || parent.querySelectorAll('.chat').length !== 1)
+      break;
+    candidate = parent;
+    // A speaker row contains both its avatar and this one speech bubble.
+    if (parent.querySelector('button img')) break;
+    node = parent;
+  }
+  if (!candidate.id) {
+    do {
+      candidate.id = 'zeta-card-live-' + ++liveSequence;
+    } while (candidate.ownerDocument.getElementById(candidate.id) !== candidate);
+  }
+  candidate.setAttribute('data-zeta-card-live-message', '');
+  return candidate;
+}
+
+/** Loaded visible message variants, including an ID-less latest reply. */
+export function messageNodes(doc) {
+  const nodes = [...doc.querySelectorAll('.chat')].map(bubbleMessage).filter(Boolean);
+  return [...new Set(nodes)];
+}
+
+/** Use the clicked bubble so regeneration controls never select a reply. */
 export function messageNodeOf(el) {
-  let node = el?.closest?.(MESSAGE);
-  while (node && !node.querySelector('.chat')) node = node.parentElement?.closest(MESSAGE);
-  while (node?.parentElement?.closest(MESSAGE)?.querySelector('.chat'))
-    node = node.parentElement.closest(MESSAGE);
-  return node || null;
+  const element = el?.nodeType === 3 ? el.parentElement : el;
+  const bubble = element?.closest?.('.chat');
+  return bubble ? bubbleMessage(bubble) : null;
 }
 
 /**
@@ -116,7 +146,9 @@ export function listMessages(doc) {
       characterKey,
       imageUrl: candidates[0] || '',
       imageCandidates: candidates,
-      text: (node.querySelector('.chat')?.textContent || '').trim().slice(0, MAX_TEXT),
+      text: ((node.matches('.chat') ? node : node.querySelector('.chat'))?.textContent || '')
+        .trim()
+        .slice(0, MAX_TEXT),
     };
   });
 }

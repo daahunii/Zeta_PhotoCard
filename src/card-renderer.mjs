@@ -271,16 +271,16 @@ function drawHeader(c, rarity, area, logo) {
   if (logo) {
     c.save();
     c.beginPath();
-    c.arc(hx + 26, hy + 26, 26, 0, Math.PI * 2);
+    c.arc(hx + 32, hy + 32, 32, 0, Math.PI * 2);
     c.clip();
     c.fillStyle = '#050508';
-    c.fillRect(hx, hy, 52, 52);
-    c.drawImage(logo, hx + 2, hy + 2, 48, 48);
+    c.fillRect(hx, hy, 64, 64);
+    c.drawImage(logo, hx + 2, hy + 2, 60, 60);
     c.restore();
   }
   c.fillStyle = '#f4f1ea';
-  c.font = '700 26px sans-serif';
-  c.fillText('ZETA PHOTOCARD', hx + (logo ? 70 : 0), hy + 36);
+  c.font = '700 34px sans-serif';
+  c.fillText('ZETA PHOTOCARD', hx + (logo ? 82 : 0), hy + 44);
   drawBadge(c, rarity, area);
 }
 
@@ -295,9 +295,14 @@ function drawText(c, rarity, area, model) {
   let clipped = false;
 
   c.fillStyle = 'rgba(220,226,240,.82)';
-  c.font = '500 24px sans-serif';
+  c.font = '500 32px sans-serif';
   const meta = [model.characterName, model.serial].filter(Boolean).join('  ·  ');
-  c.fillText(wrapText(c, meta, tw - 240, 1).rows[0] || '', tx, metaY);
+  c.fillText(
+    wrapText(c, meta, tw - Math.max(270, c.measureText(model.date || '').width + 32), 1).rows[0] ||
+      '',
+    tx,
+    metaY,
+  );
   c.textAlign = 'right';
   c.fillText(model.date || '', tx + tw, metaY);
   c.textAlign = 'left';
@@ -328,13 +333,15 @@ function drawText(c, rarity, area, model) {
   const quote = (model.quote || '').trim();
   if (quote) {
     c.font = '500 40px sans-serif';
-    const { rows, clipped: quoteClipped } = wrapText(c, quote, tw, 3);
+    const { rows, clipped: quoteClipped } = wrapText(
+      c,
+      `“${quote.replace(/^[“\"]|[”\"]$/g, '')}”`,
+      tw,
+      3,
+    );
     clipped ||= quoteClipped;
     const lastRow = lineY - 36;
     const firstRow = lastRow - (rows.length - 1) * 56;
-    c.fillStyle = style.accent;
-    c.font = '88px serif';
-    c.fillText('“', tx - 6, firstRow - 46);
     c.save();
     c.fillStyle = '#fbf7ee';
     c.font = '500 40px sans-serif';

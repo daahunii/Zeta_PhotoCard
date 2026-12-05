@@ -362,3 +362,60 @@ test('fetchChatProfile downloads the current three-part avatar URL', async () =>
   assert.equal(r.url, url);
   assert.equal(r.blob.size, png.length);
 });
+
+test('ID-less newest reply is selectable with its own speaker and profile', () => {
+  const doc = parseHTML(
+    `<html><body><div id="message-MESSAGE-old"><button><img alt="Other" src="${base}"></button><div class="chat">Old</div></div><div class="carousel"><div class="slide"><div><button><img alt="Haru" src="${haruUrl}"></button><div class="chat"><p>Newest reply</p></div></div></div><button>Regenerate answers</button></div></body></html>`,
+  ).document;
+  let lines = [];
+  const mode = createSelectionMode(doc, { onChange: (_r, value) => (lines = value) });
+  mode.start();
+  const bubble = doc.querySelector('.slide .chat');
+  bubble
+    .querySelector('p')
+    .dispatchEvent(new doc.defaultView.Event('click', { bubbles: true, cancelable: true }));
+  assert.equal(lines.length, 1);
+  assert.equal(lines[0].text, 'Newest reply');
+  assert.equal(lines[0].speaker, 'Haru');
+  assert.equal(lines[0].characterKey, profileIdentity(haruUrl));
+  assert.ok(doc.getElementById(lines[0].id).querySelector('button img'));
+  assert.equal(listMessages(doc).at(-1).id, lines[0].id);
+  doc
+    .querySelector('.carousel > button')
+    .dispatchEvent(new doc.defaultView.Event('click', { bubbles: true, cancelable: true }));
+  assert.equal(lines.length, 1);
+  mode.stop();
+});
+
+test('hidden regeneration variants are excluded, visible latest reply stays selectable', () => {
+  const doc = parseHTML(
+    `<html><body><div id="message-MESSAGE-latest"><div aria-hidden="true"><div><button><img alt="Haru" src="${haruUrl}"></button><div class="chat">Hidden alternate</div></div></div><div><button><img alt="Haru" src="${haruUrl}"></button><div class="chat">Visible latest</div></div><button>Regenerate</button></div></body></html>`,
+  ).document;
+  assert.deepEqual(
+    listMessages(doc).map((l) => l.text),
+    ['Visible latest'],
+  );
+  let lines = [];
+  const mode = createSelectionMode(doc, { onChange: (_r, value) => (lines = value) });
+  mode.start();
+  doc
+    .querySelectorAll('.chat')[1]
+    .dispatchEvent(new doc.defaultView.Event('click', { bubbles: true, cancelable: true }));
+  assert.equal(lines[0].text, 'Visible latest');
+  mode.stop();
+});
+
+test('a newly appended reply appears while selection mode is active', async () => {
+  const doc = dom();
+  let lines = [];
+  const mode = createSelectionMode(doc, { onChange: (_r, value) => (lines = value) });
+  mode.start();
+  const reply = doc.createElement('div');
+  reply.innerHTML = `<button><img alt="Haru" src="${haruUrl}"></button><div class="chat">Streaming reply</div>`;
+  doc.body.append(reply);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  const bubble = reply.querySelector('.chat');
+  bubble.dispatchEvent(new doc.defaultView.Event('click', { bubbles: true, cancelable: true }));
+  assert.equal(lines.at(-1).text, 'Streaming reply');
+  mode.stop();
+});

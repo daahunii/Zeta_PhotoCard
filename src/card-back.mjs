@@ -1,139 +1,106 @@
-// Original Canvas card-back composition. Zeta symbol is supplied as a local image.
+// Common card back: the same charcoal/lavender foil and orbit as the sealed pack.
 export function renderBack(c, logo) {
+  const W = 1260,
+    H = 1760;
   c.save();
-  c.clearRect(0, 0, 1260, 1760);
+  c.clearRect(0, 0, W, H);
   c.beginPath();
-  c.roundRect(0, 0, 1260, 1760, 58);
+  c.roundRect(0, 0, W, H, 58);
   c.clip();
-  c.fillStyle = '#102b6b';
-  c.fillRect(0, 0, 1260, 1760);
-  const rim = c.createLinearGradient(0, 0, 1260, 1760);
-  rim.addColorStop(0, '#456eda');
-  rim.addColorStop(0.5, '#081b50');
-  rim.addColorStop(1, '#456eda');
-  c.strokeStyle = rim;
-  c.lineWidth = 20;
-  c.beginPath();
-  c.roundRect(17, 17, 1226, 1726, 44);
-  c.stroke();
+  const silver = c.createLinearGradient(0, 0, W, H);
+  ['#e5e2ed', '#797583', '#d0cbdc', '#726b80', '#e5e2ed'].forEach((v, i) =>
+    silver.addColorStop(i / 4, v),
+  );
+  c.fillStyle = silver;
+  c.fillRect(0, 0, W, H);
   c.save();
   c.beginPath();
-  c.roundRect(52, 52, 1156, 1656, 28);
+  c.roundRect(30, 30, W - 60, H - 60, 34);
   c.clip();
-  const bg = c.createRadialGradient(630, 880, 30, 630, 880, 950);
-  bg.addColorStop(0, '#e8edff');
-  bg.addColorStop(0.22, '#8b9df4');
-  bg.addColorStop(0.5, '#4a51b1');
-  bg.addColorStop(0.76, '#172d79');
-  bg.addColorStop(1, '#0b163e');
+  const bg = c.createLinearGradient(0, 0, W, H);
+  bg.addColorStop(0, '#20212d');
+  bg.addColorStop(0.42, '#323044');
+  bg.addColorStop(0.68, '#8572aa');
+  bg.addColorStop(1, '#242733');
   c.fillStyle = bg;
-  c.fillRect(52, 52, 1156, 1656);
-  // Long tapered ribbons wrap around the central emblem, with paired highlights.
-  c.translate(630, 880);
-  for (let i = 0; i < 22; i++) {
+  c.fillRect(30, 30, W - 60, H - 60);
+  const glow = c.createRadialGradient(1020, 1050, 0, 1020, 1050, 850);
+  glow.addColorStop(0, '#d6c5fa35');
+  glow.addColorStop(1, '#d6c5fa00');
+  c.fillStyle = glow;
+  c.fillRect(30, 30, W - 60, H - 60);
+  // Low-contrast diagonal foil grain, without competing with the central mark.
+  c.strokeStyle = '#e4d5ff09';
+  c.lineWidth = 1;
+  for (let x = -H; x < W + H; x += 13) {
+    c.beginPath();
+    c.moveTo(x, 0);
+    c.lineTo(x - 500, H);
+    c.stroke();
+  }
+  const sheen = c.createLinearGradient(0, 0, W, 0);
+  sheen.addColorStop(0, '#ffffff35');
+  sheen.addColorStop(0.035, '#00000044');
+  sheen.addColorStop(0.075, '#ffffff08');
+  sheen.addColorStop(0.9, '#ffffff00');
+  sheen.addColorStop(0.97, '#ffffff25');
+  sheen.addColorStop(1, '#00000044');
+  c.fillStyle = sheen;
+  c.fillRect(30, 30, W - 60, H - 60);
+  c.save();
+  c.translate(W / 2, H / 2);
+  c.rotate(-0.62);
+  for (let i = 2; i >= 0; i--) {
+    c.strokeStyle = i === 0 ? '#e7daff65' : '#c5b2e612';
+    c.lineWidth = i === 0 ? 3 : 2;
+    c.beginPath();
+    c.ellipse(0, 0, 430 + i * 42, 265 + i * 32, 0, 0, Math.PI * 2);
+    c.stroke();
+  }
+  c.restore();
+  if (logo) {
     c.save();
-    c.rotate((i * Math.PI * 2) / 22);
-    const ribbon = c.createLinearGradient(0, -800, 0, 400);
-    const colors = ['#7acbff', '#bacaff', '#a68cff', '#e1e8ff', '#5786e5'];
-    ribbon.addColorStop(0, colors[i % 5] + '05');
-    ribbon.addColorStop(0.48, colors[i % 5] + '99');
-    ribbon.addColorStop(1, colors[i % 5] + '00');
-    c.fillStyle = ribbon;
+    c.globalCompositeOperation = 'screen';
+    c.drawImage(logo, 310, 560, 640, 640);
+    c.restore();
+  }
+  function brand(rotation) {
+    c.save();
+    c.translate(W / 2, H / 2);
+    c.rotate(rotation);
+    c.translate(-W / 2, -H / 2);
+    c.fillStyle = '#f6f5ff';
+    c.font = '800 124px Arial, sans-serif';
+    c.fillText('zeta', 120, 240);
+    c.font = '600 27px Arial, sans-serif';
+    c.fillStyle = '#e3deec';
+    c.fillText('PHOTOCARD', 402, 234);
+    c.font = '500 20px Arial, sans-serif';
+    c.fillStyle = '#c9c2d6';
+    c.fillText('CONVERSATION COLLECTION', 126, 303);
+    c.strokeStyle = '#e3dcf338';
+    c.lineWidth = 2;
     c.beginPath();
-    c.moveTo(-100, -1000);
-    c.bezierCurveTo(790, -780, 600, -80, 140, 210);
-    c.bezierCurveTo(570, -260, 360, -700, -100, -1000);
-    c.fill();
-    c.strokeStyle = colors[i % 5] + '65';
-    c.lineWidth = i % 3 === 0 ? 5 : 2;
-    c.beginPath();
-    c.moveTo(-100, -1000);
-    c.bezierCurveTo(790, -780, 600, -80, 140, 210);
+    c.moveTo(126, 350);
+    c.lineTo(W - 126, 350);
     c.stroke();
     c.restore();
   }
-  for (let i = 0; i < 72; i++) {
-    const a = i * 2.399963,
-      r = 310 + ((i * 137) % 590),
-      x = Math.cos(a) * r,
-      y = Math.sin(a) * r;
-    c.fillStyle = i % 4 ? '#d5e7ff88' : '#ffffff';
-    c.beginPath();
-    c.arc(x, y, i % 4 ? 1.7 : 3, 0, Math.PI * 2);
-    c.fill();
-  }
-  // A luminous orbital halo frames the actual Zeta mark instead of a ball.
+  brand(0);
+  brand(Math.PI);
   c.save();
-  c.rotate(-0.48);
-  c.scale(1, 0.72);
-  c.strokeStyle = '#d2e9ff99';
-  c.lineWidth = 8;
-  c.beginPath();
-  c.ellipse(0, 0, 388, 278, 0, 0, Math.PI * 2);
-  c.stroke();
+  c.translate(98, H / 2);
+  c.rotate(-Math.PI / 2);
+  c.textAlign = 'center';
+  c.fillStyle = '#d8d1e88a';
+  c.font = '500 18px Arial, sans-serif';
+  c.fillText('A MOMENT WORTH KEEPING', 0, 0);
   c.restore();
-  const glow = c.createRadialGradient(0, 0, 170, 0, 0, 355);
-  glow.addColorStop(0, '#dfcaff88');
-  glow.addColorStop(1, '#b5caff00');
-  c.fillStyle = glow;
-  c.fillRect(-360, -360, 720, 720);
-  const ring = c.createLinearGradient(-250, -250, 250, 250);
-  ring.addColorStop(0, '#ffffff');
-  ring.addColorStop(0.3, '#b2d9ff');
-  ring.addColorStop(0.6, '#8272d9');
-  ring.addColorStop(1, '#e2f4ff');
-  c.shadowColor = '#bacaff';
-  c.shadowBlur = 35;
-  c.fillStyle = ring;
-  c.beginPath();
-  c.arc(0, 0, 267, 0, Math.PI * 2);
-  c.fill();
-  c.shadowBlur = 0;
-  c.fillStyle = '#050508';
-  c.beginPath();
-  c.arc(0, 0, 244, 0, Math.PI * 2);
-  c.fill();
-  if (logo) {
-    c.save();
-    c.beginPath();
-    c.arc(0, 0, 237, 0, Math.PI * 2);
-    c.clip();
-    c.drawImage(logo, -235, -235, 470, 470);
-    c.restore();
-  }
   c.restore();
-  // Matching lettering on both ends makes the back readable after a half turn.
-  function wordmark(x, y, rotation) {
-    c.save();
-    c.translate(x, y);
-    c.rotate(rotation);
-    c.transform(1, 0, -0.1, 1, 0, 0);
-    c.textAlign = 'center';
-    c.textBaseline = 'middle';
-    c.font = '900 218px Arial, sans-serif';
-    c.lineJoin = 'round';
-    c.strokeStyle = '#081b55';
-    c.lineWidth = 32;
-    c.strokeText('ZETA', 4, 14);
-    c.fillStyle = '#081b55';
-    c.fillText('ZETA', 4, 14);
-    c.strokeStyle = '#426cc3';
-    c.lineWidth = 19;
-    c.strokeText('ZETA', 0, 0);
-    const ink = c.createLinearGradient(0, -100, 0, 100);
-    ink.addColorStop(0, '#fff5a4');
-    ink.addColorStop(0.45, '#ffe24a');
-    ink.addColorStop(1, '#f0ac21');
-    c.fillStyle = ink;
-    c.fillText('ZETA', 0, 0);
-    c.restore();
-  }
-  wordmark(630, 300, -0.09);
-  wordmark(630, 1460, Math.PI - 0.09);
-  c.strokeStyle = '#9fb6f2';
-  c.lineWidth = 3;
+  c.strokeStyle = '#ffffff50';
+  c.lineWidth = 2;
   c.beginPath();
-  c.roundRect(52, 52, 1156, 1656, 28);
+  c.roundRect(30, 30, W - 60, H - 60, 34);
   c.stroke();
   c.restore();
   return { clipped: false };

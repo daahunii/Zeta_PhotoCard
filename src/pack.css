@@ -1,0 +1,210 @@
+.sealed-pack-view {
+  max-width: 320px;
+  margin: 8px auto;
+  text-align: center;
+}
+.booster {
+  position: relative;
+  width: min(100%, 272px);
+  aspect-ratio: 272 / 444;
+  margin: 0 auto 26px;
+  filter: drop-shadow(0 18px 18px #0008);
+  isolation: isolate;
+}
+.booster__face {
+  position: absolute;
+  inset: 20px 3px;
+  overflow: hidden;
+  color: #f6f5ff;
+  background:
+    linear-gradient(
+      104deg,
+      #fff2 0%,
+      transparent 7%,
+      #fff1 9%,
+      transparent 13%,
+      transparent 80%,
+      #0007 95%,
+      #fff5
+    ),
+    linear-gradient(155deg, #20212d 12%, #323044 42%, #8572aa 68%, #242733 96%);
+  border-inline: 1px solid #ffffff50;
+}
+.booster__face::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0.5;
+  background:
+    repeating-linear-gradient(112deg, transparent 0 23px, #e4d5ff18 24px, transparent 25px 48px),
+    radial-gradient(ellipse at 100% 60%, #d6c5fa88, transparent 70%);
+}
+.booster__face::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      90deg,
+      #fff2,
+      transparent 2%,
+      #0004 4%,
+      transparent 7%,
+      transparent 92%,
+      #fff2 97%,
+      #0005
+    ),
+    linear-gradient(15deg, transparent 48%, #fff1 50%, transparent 54%);
+}
+.booster__seal {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 25px;
+  z-index: 2;
+  background:
+    repeating-linear-gradient(90deg, #ffffff18 0 1px, #0002 1px 3px),
+    linear-gradient(180deg, #868394, #d9d7e0 18%, #767381 42%, #d1cedb 66%, #656270);
+  clip-path: polygon(0 0, 100% 0, 99% 100%, 1% 100%);
+  box-shadow:
+    inset 0 2px 1px #ffffff70,
+    inset 0 -3px 2px #0007;
+}
+.booster__seal--top {
+  top: 0;
+}
+.booster__seal--bottom {
+  bottom: 0;
+  transform: rotate(180deg);
+}
+.booster__brand {
+  position: absolute;
+  top: 21px;
+  left: 24px;
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+}
+.booster__brand strong {
+  font:
+    800 41px/1 Arial,
+    sans-serif;
+  letter-spacing: -2px;
+}
+.booster__brand span {
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  font-weight: 600;
+}
+.booster__edition {
+  position: absolute;
+  top: 74px;
+  left: 25px;
+  font-size: 7px;
+  letter-spacing: 0.17em;
+  color: #d2cede;
+}
+.booster__symbol {
+  position: absolute;
+  width: 168px;
+  height: 168px;
+  top: 107px;
+  left: 50%;
+  transform: translateX(-50%);
+  mix-blend-mode: screen;
+}
+.booster__symbol img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  mix-blend-mode: screen;
+}
+.booster__orbit {
+  position: absolute;
+  width: 216px;
+  height: 132px;
+  border: 1px solid #e7daff60;
+  border-radius: 50%;
+  top: 125px;
+  left: 25px;
+  transform: rotate(-36deg);
+  box-shadow:
+    0 0 0 9px #c5b2e609,
+    0 0 0 22px #c5b2e606;
+}
+.booster__vertical {
+  position: absolute;
+  left: 12px;
+  top: 125px;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-size: 7px;
+  letter-spacing: 0.2em;
+  color: #d8d1e8a0;
+}
+.booster__caption {
+  position: absolute;
+  left: 25px;
+  right: 25px;
+  bottom: 54px;
+  text-align: left;
+  border-top: 1px solid #e3dcf345;
+  padding-top: 16px;
+}
+.booster__caption span {
+  display: block;
+  font-size: 19px;
+  font-weight: 650;
+  letter-spacing: -0.04em;
+}
+.booster__caption strong {
+  display: block;
+  margin-top: 7px;
+  font-size: 10px;
+  font-weight: 400;
+  color: #ddd6eb;
+}
+.booster__foot {
+  position: absolute;
+  bottom: 16px;
+  left: 25px;
+  right: 25px;
+  display: flex;
+  justify-content: space-between;
+  font: 600 7px/1 sans-serif;
+  letter-spacing: 0.12em;
+  color: #d2cede;
+}
+.sealed-pack-info {
+  display: grid;
+  gap: 6px;
+}
+.sealed-pack-info strong {
+  font-size: 16px;
+  font-weight: 600;
+}
+.sealed-pack-info span {
+  font-size: 11px;
+  color: #9298a9;
+}
+.sealed-pack-view .pack-open {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 20px;
+  padding: 13px 16px;
+  background: #e4e0ef;
+  border-color: #e4e0ef;
+  color: #252130;
+}
+.pack-open span {
+  font-size: 19px;
+}
+.sealed-pack-view .pack-odds {
+  font-size: 10px;
+  line-height: 1.8;
+  color: #858b9c;
+  margin-top: 12px;
+}
