@@ -1,0 +1,37 @@
+{
+  "manifest_version": 3,
+  "name": "Zeta PhotoCard — 연동 프로토타입",
+  "version": "0.2.0",
+  "description": "제타에서 선택한 대사를 개인 포토카드 초안으로 가져옵니다.",
+  "permissions": [
+    "sidePanel",
+    "storage"
+  ],
+  "action": {
+    "default_title": "포토카드 초안 열기"
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://zeta-ai.io/*",
+        "https://frame.pingpong.ai/v1/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "all_frames": true,
+      "run_at": "document_idle"
+    }
+  ],
+  "host_permissions": [
+    "http://127.0.0.1/*",
+    "https://image.zeta-ai.io/*"
+  ]
+}

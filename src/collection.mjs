@@ -1,0 +1,11 @@
+export const FOIL_ODDS={matte:0.6,silver:0.3,holo:0.1};
+export function chooseFoil(random=Math.random()){return random<0.6?'matte':random<0.9?'silver':'holo';}
+function openDB(){return new Promise((resolve,reject)=>{const r=indexedDB.open('zeta-photocard',1);r.onupgradeneeded=()=>{r.result.createObjectStore('cards',{keyPath:'id'});r.result.createObjectStore('counters');};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}
+async function transaction(stores,mode,run){const db=await openDB();try{return await new Promise((resolve,reject)=>{const tx=db.transaction(stores,mode);let result;tx.oncomplete=()=>resolve(result);tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||Error('Storage transaction aborted'));try{run(tx,value=>{result=value;});}catch(e){tx.abort();reject(e);}});}finally{db.close();}}
+export function issueCard(draft){
+ if(!draft.id||!draft.characterKey||!(draft.imageBlob instanceof Blob)||draft.imageBlob.size>20*1024*1024)return Promise.reject(Error('Invalid card draft'));
+ return transaction(['cards','counters'],'readwrite',(tx,done)=>{const cards=tx.objectStore('cards'),counters=tx.objectStore('counters');const previous=cards.get(draft.id);previous.onsuccess=()=>{if(previous.result){done(previous.result);return;}const count=counters.get(draft.characterKey);count.onsuccess=()=>{const serial=(count.result||0)+1;const card={...draft,serial,foil:chooseFoil(),seed:crypto.getRandomValues(new Uint32Array(1))[0],opened:false,createdAt:new Date().toISOString(),schemaVersion:1};cards.put(card);counters.put(serial,draft.characterKey);done(card);};};});
+}
+export function listCards(){return transaction(['cards'],'readonly',(tx,done)=>{const r=tx.objectStore('cards').getAll();r.onsuccess=()=>done(r.result.sort((a,b)=>b.createdAt.localeCompare(a.createdAt)));});}
+export function revealCard(id){return transaction(['cards'],'readwrite',(tx,done)=>{const s=tx.objectStore('cards'),r=s.get(id);r.onsuccess=()=>{if(!r.result){tx.abort();return;}const card={...r.result,opened:true};s.put(card);done(card);};});}
+export function deleteCard(id){return transaction(['cards'],'readwrite',(tx,done)=>{tx.objectStore('cards').delete(id);done(undefined);});}
