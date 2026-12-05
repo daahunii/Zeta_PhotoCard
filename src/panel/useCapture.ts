@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { MESSAGE_TYPES, captureKey } from '../capture/protocol.mjs';
 import { fetchChatProfile } from '../profile-image.mjs';
-import { chooseRarity, issueCard, type StoredCard } from '../collection.mjs';
+import { chooseRarity, issueCard, madeToday, type StoredCard } from '../collection.mjs';
 import { readReferenceImage, requestCard } from './generate';
 import { loadCapture } from './storage';
 import { canvasEncoder, compactImage } from './compact-image.mjs';
@@ -21,6 +21,9 @@ async function hashKey(value: string) {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
 }
+
+export const DAILY_LIMIT_MESSAGE = (name: string) =>
+  `오늘은 이미 ${name} 카드를 만들었어요. 캐릭터마다 하루에 한 장씩 만들 수 있어요. 내일 다시 만들어 주세요.`;
 
 function send(type: string, tabId: number): Promise<any> {
   return chrome.runtime.sendMessage({ type, tabId });
@@ -46,6 +49,26 @@ export function useCapture(token: string) {
   const finalized = useRef<Finalized | null>(null);
   const abort = useRef<AbortController | null>(null);
   const port = useRef<chrome.runtime.Port | null>(null);
+  // Whether the selected character already has today's card (one per character per day).
+  const [doneToday, setDoneToday] = useState(false);
+  const selectedKey = capture?.character?.characterKey ?? '';
+  useEffect(() => {
+    let active = true;
+    setDoneToday(false);
+    if (!selectedKey) return;
+    const check = () => {
+      hashKey(selectedKey)
+        .then((key) => madeToday(key))
+        .then((done) => active && setDoneToday(done))
+        .catch(() => undefined);
+    };
+    check();
+    window.addEventListener('collection-changed', check); // a card was just issued
+    return () => {
+      active = false;
+      window.removeEventListener('collection-changed', check);
+    };
+  }, [selectedKey]);
 
   // Mirror the selection the service worker stores for our tab.
   useEffect(() => {
@@ -164,6 +187,9 @@ export function useCapture(token: string) {
         finalized.current = result;
       }
       const { lines, character, profile } = finalized.current;
+      // Checked before the paid request; the server checks again.
+      if (await madeToday(await hashKey(character.characterKey)))
+        throw new Error(DAILY_LIMIT_MESSAGE(character.name));
       const { blob } = await fetchChatProfile(
         {
           source: 'zeta-chat',
@@ -255,6 +281,7 @@ export function useCapture(token: string) {
     error,
     card,
     canRetry: !!finalized.current,
+    doneToday,
     start,
     cancel,
     make,

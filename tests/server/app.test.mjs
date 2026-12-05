@@ -174,3 +174,44 @@ test('a second card request while one is generating gets 429', async () => {
     },
   );
 });
+
+// One card per character per day, checked again on the server (a client check alone can be bypassed).
+test('a second card for the same character on the same day is refused; failures do not count', async () => {
+  let day = new Date(2026, 11, 6, 10);
+  const server = createApp({
+    token,
+    extensionId,
+    now: () => day,
+    planner: okPlanner,
+    provider: { generate: async (d) => ({ mime: 'image/png', bytes: d.reference.bytes }) },
+  });
+  const failing = createApp({
+    token,
+    extensionId,
+    now: () => day,
+    planner: { plan: async () => Promise.reject(Object.assign(new Error('x'), { status: 502 })) },
+    provider: { generate: async () => assert.fail() },
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  await new Promise((r) => failing.listen(0, '127.0.0.1', r));
+  const url = 'http://127.0.0.1:' + server.address().port;
+  const failUrl = 'http://127.0.0.1:' + failing.address().port;
+  try {
+    assert.equal((await cardRequest(failUrl)).status, 502);
+    assert.equal((await cardRequest(failUrl)).status, 502); // failed attempts are not counted
+
+    assert.equal((await cardRequest(url)).status, 200);
+    const again = await cardRequest(url);
+    assert.equal(again.status, 429);
+    assert.match((await again.json()).error, /하루에 한 장/);
+
+    const other = { ...cardPayload, characterKey: 'profile-image/p/other', characterName: '다른' };
+    assert.equal((await cardRequest(url, other)).status, 200);
+
+    day = new Date(2026, 11, 7, 0, 1);
+    assert.equal((await cardRequest(url)).status, 200);
+  } finally {
+    await new Promise((r) => server.close(r));
+    await new Promise((r) => failing.close(r));
+  }
+});

@@ -3,6 +3,7 @@ import { zetaLogoUrl } from './zeta-logo';
 import { CARD_WIDTH, CARD_HEIGHT, renderCard, type CardModel } from './card-renderer.mjs';
 import { createHoloController, type HoloController } from './holo/controller';
 import { etchTile, foilMask, glitterTile, zetaGlyphFrom } from './holo/textures';
+import { shareCard } from './share.mjs';
 import './holo/holo.css';
 
 export interface HoloCardData extends CardModel {
@@ -41,6 +42,12 @@ export function HoloCard({ card, showcase = false }: { card: HoloCardData; showc
   const [flipped, setFlipped] = useState(false);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState('');
+  const [shareNote, setShareNote] = useState('');
+  const [sharing, setSharing] = useState(false);
+  // PNG of the front, made once in idle time after drawing (toBlob takes seconds on
+  // a 1260×1760 canvas). Share and save use it, so a click acts right away and the
+  // browser's "user just clicked" window for the share sheet is not used up.
+  const png = useRef<Promise<Blob | null> | null>(null);
 
   // Draw both faces and build the seed-based textures.
   useEffect(() => {
@@ -51,6 +58,12 @@ export function HoloCard({ card, showcase = false }: { card: HoloCardData; showc
         if (cancelled || !front.current || !back.current || !root.current) return;
         renderCard(front.current.getContext('2d')!, art, card, 'front', logo);
         renderCard(back.current.getContext('2d')!, art, card, 'back', logo);
+        const canvas = front.current;
+        png.current = new Promise((resolve) => {
+          const make = () => canvas.toBlob(resolve, 'image/png');
+          if ('requestIdleCallback' in window) requestIdleCallback(make, { timeout: 1500 });
+          else setTimeout(make, 300);
+        });
         setReady(true);
         const st = root.current.style;
         st.setProperty('--glitter', `url(${glitterTile(card.seed, zetaGlyphFrom(logo))})`);
@@ -86,18 +99,40 @@ export function HoloCard({ card, showcase = false }: { card: HoloCardData; showc
     return () => removeEventListener('keydown', onKey);
   }, [zoomed]);
 
-  function save() {
-    if (!ready) return;
-    const source = front.current;
-    source?.toBlob((blob) => {
-      if (!blob) return setError('PNG 저장에 실패했습니다.');
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = fileName(card);
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 10_000);
-    }, 'image/png');
+  async function share() {
+    if (!ready || sharing || !front.current) return;
+    setSharing(true);
+    setShareNote('');
+    try {
+      const blob = await (png.current ??
+        new Promise<Blob | null>((resolve) => front.current!.toBlob(resolve, 'image/png')));
+      if (!blob) throw new Error('no image');
+      const result = await shareCard(blob, fileName(card));
+      if (result === 'copied')
+        setShareNote(
+          '카드 이미지를 복사했어요. 카카오톡·인스타그램·메시지 대화창에 붙여 넣어 보내세요.',
+        );
+      if (result === 'unsupported')
+        setShareNote('이 브라우저에서는 바로 공유할 수 없어요. 카드를 저장한 뒤 보내 주세요.');
+    } catch {
+      setShareNote('공유할 이미지를 만들지 못했습니다.');
+    } finally {
+      setSharing(false);
+    }
+  }
+
+  async function save() {
+    if (!ready || !front.current) return;
+    const canvas = front.current;
+    const blob = await (png.current ??
+      new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png')));
+    if (!blob) return setError('PNG 저장에 실패했습니다.');
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = fileName(card);
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
   }
 
   return (
@@ -163,7 +198,14 @@ export function HoloCard({ card, showcase = false }: { card: HoloCardData; showc
             />
           </svg>
         </button>
-        <button type="button" className="card-save" disabled={!ready} onClick={save}>
+        <button
+          type="button"
+          className="card-save"
+          disabled={!ready}
+          onClick={() => void save()}
+          aria-label="카드 저장"
+          title="카드 저장 (PNG)"
+        >
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <path
               d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"
@@ -173,9 +215,30 @@ export function HoloCard({ card, showcase = false }: { card: HoloCardData; showc
               strokeLinejoin="round"
             />
           </svg>
-          카드 저장
+        </button>
+        <button
+          type="button"
+          className="card-share"
+          aria-label="카드 공유"
+          disabled={!ready || sharing}
+          onClick={() => void share()}
+          title="카카오톡·인스타그램·메시지 등으로 공유"
+        >
+          {/* Paper plane */}
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path
+              d="M21 3 10.5 13.5M21 3l-6.5 18-4-7.5L3 9.5 21 3Z"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
         </button>
       </div>
+      <p className="share-note" aria-live="polite">
+        {shareNote}
+      </p>
       {error && <p role="alert">{error}</p>}
     </div>
   );

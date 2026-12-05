@@ -7,6 +7,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { GenerationProgress } from '../../src/panel/GenerationProgress.tsx';
 import { SealedPack } from '../../src/SealedPack.tsx';
 import { Binder } from '../../src/CollectionView.tsx';
+import { HoloCard } from '../../src/HoloCard.tsx';
 
 const html = (element) => renderToStaticMarkup(element);
 
@@ -52,4 +53,25 @@ test('Binder renders as an icon button with a closed popup until opened', () => 
   assert.match(out, /aria-haspopup="dialog"/);
   assert.match(out, /<dialog[^>]*class="binder-dialog"/);
   assert.doesNotMatch(out, /<dialog[^>]* open/);
+});
+
+test('HoloCard offers icon-only save and paper-plane share buttons with accessible names', () => {
+  const card = {
+    imageUrl: 'data:,',
+    title: '비 오는 서점 앞',
+    characterName: '모리',
+    quote: '우산 같이 쓸래?',
+    date: '2026.12.06',
+    serial: 'No.001',
+    rarity: 'AR',
+    seed: 1,
+  };
+  const out = html(React.createElement(HoloCard, { card }));
+  assert.match(out, /class="card-save"[^>]*aria-label="카드 저장"/);
+  assert.match(
+    out,
+    /class="card-share"[^>]*aria-label="카드 공유"[^>]*title="카카오톡·인스타그램·메시지 등으로 공유"/,
+  );
+  assert.match(out, /M21 3 10\.5 13\.5/); // paper plane icon
+  assert.doesNotMatch(out, />\s*(카드 저장|공유)\s*</); // no visible text labels
 });

@@ -2,6 +2,10 @@
 
 README와 문서에 쓰는 이미지입니다. 저장소가 무거워지지 않게 큰 원본은 WebP/JPEG로 두고, 같은 내용의 PNG 원본은 커밋하지 않습니다.
 
+## banner.jpg
+
+README 맨 위 배너(3200×1040, 표시 1600×520). `dev/mockups/readme-banner.html`을 `python3 dev/mockups/render-banner.py`로 찍어 만들고, 같은 폴더의 카드 앞뒷면 WebP를 씁니다.
+
 ## card-design/
 
 | 파일                                                        | 내용                                                |

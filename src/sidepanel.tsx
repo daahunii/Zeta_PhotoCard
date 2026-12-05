@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './style.css';
 import { Binder, CollectedCard } from './CollectionView';
-import { useCapture } from './panel/useCapture';
+import { DAILY_LIMIT_MESSAGE, useCapture } from './panel/useCapture';
 import { loadToken, saveToken } from './panel/storage';
 import { SERVER_ENDPOINT } from './panel/generate';
 import { GenerationProgress } from './panel/GenerationProgress';
@@ -67,7 +67,9 @@ function App() {
     ? '채팅에서 메시지를 탭해 주세요.'
     : !character
       ? '캐릭터 대사를 하나 이상 포함해 주세요.'
-      : '';
+      : flow.doneToday
+        ? DAILY_LIMIT_MESSAGE(character.name)
+        : '';
 
   return (
     <main>

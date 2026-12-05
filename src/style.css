@@ -679,6 +679,8 @@ button:disabled {
 }
 .card-actions button {
   margin: 0;
+  white-space: nowrap;
+  flex: none;
   min-height: 42px;
   display: inline-flex;
   align-items: center;
@@ -692,11 +694,35 @@ button:disabled {
   background: transparent;
 }
 .card-actions .card-save {
-  padding: 0 20px;
+  width: 44px;
+  padding: 0;
   background: #e5e7ed;
   color: #191c25;
   border-color: #e5e7ed;
   font-weight: 600;
+}
+.card-actions .card-share {
+  width: 44px;
+  padding: 0;
+  background: #2a2d40;
+  border-color: #555b73;
+  font-weight: 600;
+}
+.card-actions .card-share:hover:not(:disabled) {
+  background: #343852;
+  border-color: #8572aa;
+}
+.share-note {
+  min-height: 0;
+  margin: 10px auto 0;
+  max-width: 300px;
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #c9b5f8;
+}
+.share-note:empty {
+  display: none;
 }
 .card-actions button:focus-visible {
   outline: 2px solid #b5c4ff;

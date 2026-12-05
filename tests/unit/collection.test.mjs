@@ -10,6 +10,8 @@ import {
   FOIL_BY_RARITY,
   rarityOf,
   getCard,
+  madeToday,
+  localDay,
 } from '../../src/collection.mjs';
 const draft = (id, key) => ({
   id,
@@ -74,4 +76,25 @@ test('getCard returns stored card or null', async () => {
   assert.equal(await getCard('missing-card'), null);
   await issueCard(draft('found', 'found-key'));
   assert.equal((await getCard('found')).id, 'found');
+});
+
+// One card per character per day (local date).
+test('localDay is the local calendar date', () => {
+  assert.equal(localDay(new Date(2026, 11, 6, 23, 59)), '2026-12-06');
+  assert.equal(localDay(new Date(2026, 0, 2, 0, 1)), '2026-01-02');
+});
+
+test('a character counts as made today after a card is issued, until the next day', async () => {
+  const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000);
+  assert.equal(await madeToday('daily-cat'), false);
+  await issueCard(draft('daily-1', 'daily-cat'));
+  assert.equal(await madeToday('daily-cat'), true);
+  assert.equal(await madeToday('daily-dog'), false);
+  assert.equal(await madeToday('daily-cat', tomorrow), false);
+});
+
+test('deleting the card does not give the day back', async () => {
+  await issueCard(draft('daily-del', 'daily-del-cat'));
+  await deleteCard('daily-del');
+  assert.equal(await madeToday('daily-del-cat'), true);
 });

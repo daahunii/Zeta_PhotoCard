@@ -2,7 +2,8 @@
  * Local card collection stored in IndexedDB.
  *
  * - `cards`: one record per issued card (image Blob included, so cards survive URL expiry).
- * - `counters`: last serial number per character key.
+ * - `counters`: last serial number per character key, and `day:<key>` = local date
+ *   of the last card made for that character (one card per character per day).
  *
  * Serial numbers are assigned inside the same transaction as the card write, so
  * concurrent issues can't share a number, and deleted numbers are never reused.
@@ -106,9 +107,30 @@ export function issueCard(draft) {
         };
         cards.put(card);
         counters.put(serial, draft.characterKey);
+        counters.put(localDay(), dayKey(draft.characterKey));
         done(card);
       };
     };
+  });
+}
+
+/** Local calendar date, YYYY-MM-DD. The daily limit follows the user's own clock. */
+export function localDay(date = new Date()) {
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+const dayKey = (characterKey) => `day:${characterKey}`;
+
+/**
+ * Whether a card was already made for this character today. Checked before the
+ * paid generation request. Kept apart from the cards, so deleting a card does
+ * not give the day back.
+ */
+export function madeToday(characterKey, now = new Date()) {
+  return transaction(['counters'], 'readonly', (tx, done) => {
+    const request = tx.objectStore('counters').get(dayKey(characterKey));
+    request.onsuccess = () => done(request.result === localDay(now));
   });
 }
 

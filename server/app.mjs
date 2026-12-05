@@ -73,7 +73,13 @@ function checkImage(result) {
   return 'data:' + result.mime + ';base64,' + result.bytes.toString('base64');
 }
 
-export function createApp({ token, extensionId, provider, planner } = {}) {
+/** Local calendar date, YYYY-MM-DD (same rule as the panel's binder). */
+function localDay(date) {
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+export function createApp({ token, extensionId, provider, planner, now = () => new Date() } = {}) {
   if (!token || token.length < 24 || !extensionId || !/^[a-p]{32}$/.test(extensionId))
     throw Error('Valid extension ID and connection token required');
   const origin = 'chrome-extension://' + extensionId;
@@ -82,6 +88,11 @@ export function createApp({ token, extensionId, provider, planner } = {}) {
   // generation costs money, so it is refused (429) instead of queued. A shared
   // online server would replace this with per-user limits and a job queue.
   let busy = false;
+  // One card per character per day. The panel checks its binder first; this is the
+  // second check, because a client-side rule alone can be bypassed. It lives in
+  // memory, so it resets when the server restarts (an online service would keep it
+  // per account in a database). Only successful cards count.
+  const madeOn = new Map();
   return http.createServer(async (req, res) => {
     const json = (status, value) => {
       res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
@@ -127,6 +138,13 @@ export function createApp({ token, extensionId, provider, planner } = {}) {
         throw fail(400, 'JSON 형식이 올바르지 않습니다.');
       }
       const input = validateCardInput(data);
+      const character = input.characterKey || input.characterName;
+      const today = localDay(now());
+      if (madeOn.get(character) === today)
+        throw fail(
+          429,
+          '이 캐릭터의 포토카드는 하루에 한 장만 만들 수 있습니다. 내일 다시 만들어 주세요.',
+        );
       if (!provider || !planner)
         return json(503, {
           error:
@@ -143,7 +161,9 @@ export function createApp({ token, extensionId, provider, planner } = {}) {
           scene: plan.scene,
         }),
       });
-      json(200, { imageDataUrl: checkImage(image), quote: plan.quote, title: plan.title });
+      const imageDataUrl = checkImage(image);
+      madeOn.set(character, today);
+      json(200, { imageDataUrl, quote: plan.quote, title: plan.title });
     } catch (e) {
       json(e.status || 502, {
         error: e.status ? e.message : '생성 제공자의 응답을 처리하지 못했습니다.',
